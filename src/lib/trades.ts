@@ -12,14 +12,15 @@ export type Trade = {
   kind: string; // the kind of work, for the list on a new job
   match: RegExp; // roles typed in the company's own words
   about: string;
+  related?: string[]; // systems the same person often does too
   jobs: TradeJob[];
 };
 
-export const ABOUT_MAX = 600; // characters in a description
+export const ABOUT_MAX = 800; // characters in a description
 
 const job = (title: string, ...steps: string[]): TradeJob => ({ title, steps });
 
-// Order matters for roles that fit two: "Fire alarm and ELV" is fire, "CCTV and IT" is ELV.
+// Order matters for roles that fit two: "Fire alarm and ELV" is fire, "CCTV and IT" is CCTV.
 export const TRADES: Trade[] = [
   {
     id: "fire",
@@ -43,24 +44,113 @@ export const TRADES: Trade[] = [
   {
     id: "elv",
     role: "ELV technician",
-    kind: "ELV (CCTV, cabling)",
-    match: /\belv\b|extra.?low|low (current|voltage)|cctv|camera|access control|intercom|\bsira\b|gate barrier|structured cabling|fib(er|re)|smart home/i,
-    about: "CCTV, access control, intercom, gate barriers and structured cabling. Site surveys, installation, testing and maintenance.",
+    kind: "ELV (all systems)",
+    match: /\belv\b|extra.?low|low (current|voltage)|structured cabling|fib(er|re)|\bsira\b/i,
+    about: "CCTV, access control, gate barriers, lighting control, audio video and structured cabling.",
+    related: ["cctv", "access", "gate", "lighting", "av"],
     jobs: [
       job("Site survey", "Walk the site with the customer", "Mark the device positions on the plan", "Measure the cable routes", "Photos of the panels, ceilings and risers", "Write down power, network and access needs"),
       job("Cable pulling", "Check the route and containment", "Pull and label both ends", "Photos before the ceiling is closed"),
       job("Containment and conduit work", "Check the drawing", "Fix the trays, trunking or conduit", "Photos of the finished route"),
       job("Cable termination and labelling", "Terminate and dress the cables", "Label the rack and the outlets", "Photo of the finished rack"),
       job("Cable testing (Fluke)", "Test every point", "Save the results", "List the points that failed"),
-      job("CCTV installation", "Fix and aim the cameras", "Set up recording and check the storage days", "Show the customer how to view it", "Photo of every camera view"),
-      job("CCTV fault or camera offline", "Check power, cable and network", "Fix or replace the part", "Check live view and recording"),
-      job("Access control installation", "Fit the reader, lock and exit button", "Add the cards or fingerprints", "Test the door, also with the power off"),
-      job("Intercom installation", "Fit the door and indoor units", "Test the call, picture and door release"),
-      job("Gate barrier service", "Clean and grease it", "Test the sensors, remotes and safety stop"),
       job("Testing and commissioning", "Test every system with the customer", "Fix the snags", "Get the test sheet signed"),
       job("Handover and training", "Give the drawings, passwords and manuals to the customer", "Show the users how it works", "Get the handover signed"),
-      job("AMC visit (preventive maintenance)", "Clean the cameras and equipment", "Check recording, time and storage", "Test the doors and readers", "Write down what needs replacing"),
+      job("ELV AMC visit", "Check every system in the contract", "Clean the equipment", "Write down what needs replacing"),
       job("SIRA inspection visit", "Check camera views and storage first", "Walk the site with the inspector", "Write down every comment"),
+    ],
+  },
+  {
+    id: "cctv",
+    role: "CCTV technician",
+    kind: "CCTV",
+    match: /cctv|camera|surveillance|\bnvr\b/i,
+    about: "IP and analogue cameras, recorders and remote viewing. Installation, faults and yearly contracts.",
+    jobs: [
+      job("CCTV site survey", "Ask which areas they need to see", "Mark the camera positions on the plan", "Measure the cable routes", "Photos of each view"),
+      job("CCTV installation", "Fix and aim the cameras", "Set up recording and check the storage days", "Show the customer how to view it", "Photo of every camera view"),
+      job("Camera offline", "Check power, cable and network", "Fix or replace the part", "Check live view and recording"),
+      job("Recorder (NVR) fault", "Check the disks, time and storage", "Save the settings before changes", "Play back an old recording"),
+      job("Camera cleaning and adjusting", "Clean the lens and housing", "Correct the angle", "Photos of the views after"),
+      job("CCTV remote viewing setup", "Set it up on the customer's phone", "Change the default passwords", "Test it on mobile data"),
+      job("CCTV footage backup", "Get the request approved first", "Export the right date and time", "Check that the file plays"),
+      job("CCTV AMC visit", "Clean the cameras", "Check recording, time and storage", "Write down what needs replacing"),
+    ],
+  },
+  {
+    id: "access",
+    role: "Access control technician",
+    kind: "Access control and intercom",
+    match: /access control|intercom|door lock|biometric|time attendance|turnstile/i,
+    about: "Card, fingerprint and face readers, magnetic locks, turnstiles and intercoms.",
+    jobs: [
+      job("Access control site survey", "List every door and who uses it", "Check the door type and frame", "Photos of each door and the power"),
+      job("Access control installation", "Fit the reader, lock and exit button", "Add the cards or fingerprints", "Test the door, also with the power off"),
+      job("Door not opening or locking", "Check the lock, reader and power", "Fix it and test ten times"),
+      job("Magnetic lock replacement", "Match the holding force", "Align the plate", "Test the emergency release"),
+      job("Add or remove users", "Get the list from the customer", "Test each new card", "Delete the old ones"),
+      job("Time attendance machine setup", "Set the date and time", "Add the staff", "Test the report"),
+      job("Intercom installation", "Fit the door and indoor units", "Test the call, picture and door release"),
+      job("Turnstile service", "Clean and grease it", "Test the readers and the emergency drop"),
+      job("Access control AMC visit", "Test every door and reader", "Test the backup batteries", "Test the release with the fire alarm"),
+    ],
+  },
+  {
+    id: "gate",
+    role: "Gate barrier technician",
+    kind: "Gate barriers",
+    match: /gate|barrier|bollard|\banpr\b|parking system/i,
+    about: "Boom barriers, sliding and swing gates, long-range readers and number plate cameras.",
+    jobs: [
+      job("Gate barrier site survey", "Measure the lane and arm length", "Check the base, power and cable route", "Photos from both sides"),
+      job("Gate barrier installation", "Close the lane safely", "Fix the barrier and set the arm", "Test the loops and safety sensors"),
+      job("Barrier not opening or closing", "Check power, motor and control board", "Check the loop and photocell", "Test with a car"),
+      job("Barrier arm replacement", "Match the length", "Balance the spring", "Test the speed and stop"),
+      job("Loop detector repair", "Test the loop", "Photos before and after cutting", "Test with a car"),
+      job("Long-range reader and tags", "Set the reading distance", "Add the tags", "Test with a moving car"),
+      job("Number plate camera (ANPR) setup", "Aim for the plate, day and night", "Add the plates", "Test entry and exit"),
+      job("Sliding or swing gate repair", "Make the gate safe first", "Check the track, hinges and motor", "Test the safety edge"),
+      job("Gate barrier AMC visit", "Clean and grease it", "Align the photocells", "Test the sensors, remotes and safety stop"),
+    ],
+  },
+  {
+    id: "lighting",
+    role: "Lighting control technician",
+    kind: "Lighting control and smart home",
+    match: /light(ing)? control|\bknx\b|\bdali\b|lutron|dynalite|crestron|control4|smart home|home automation|dimm(er|ing)/i,
+    about: "KNX, DALI and Lutron lighting, dimming, curtains and smart homes.",
+    jobs: [
+      job("Lighting control site survey", "Count the circuits and keypads", "Photos of the panel and switch positions", "Write down the scenes they want"),
+      job("Lighting control panel wiring", "Switch off and lock the supply", "Wire and label the modules", "Test before power on", "Photo of the panel"),
+      job("Keypad and sensor installation", "Check the position with the customer", "Fit and address each one", "Test it"),
+      job("Lighting control programming", "Save the old program first", "Set the groups and dimming", "Give the customer a backup"),
+      job("Lighting scene setting", "Set each scene with the customer in the room", "Label the keypads"),
+      job("Lights not responding or flickering", "Check the driver, module and bus", "Fix it and test every scene"),
+      job("Curtain and blind control", "Set the open and close limits", "Test from the keypad and the app"),
+      job("Smart home app setup", "Set it up on the customer's phones", "Show them how to use it"),
+      job("Lighting control testing and commissioning", "Test every circuit, keypad and sensor", "Get the test sheet signed"),
+      job("Lighting control AMC visit", "Test the scenes, sensors and timers", "Check the panel for heat", "Save a new backup"),
+    ],
+  },
+  {
+    id: "av",
+    role: "Audio video technician",
+    kind: "Audio video",
+    match: /audio|\bav\b|\ba\/v\b|video|sound system|speaker|projector|led (screen|wall)|\biptv\b|smatv|public address/i,
+    about: "Meeting rooms, screens, projectors, speakers, microphones and TV systems.",
+    jobs: [
+      job("Audio video site survey", "Measure the room and the viewing distance", "Check power, network and wall strength", "Photos of the walls and ceiling"),
+      job("Screen or video wall installation", "Check the wall and fix the bracket", "Hide the cables", "Test every input"),
+      job("Projector installation", "Mount and align it", "Set the focus and picture shape", "Test it with a laptop"),
+      job("Speaker and amplifier installation", "Check the zones", "Set the volume in each area", "Test music and microphone"),
+      job("Meeting room setup", "Fit the camera, microphone and screen", "Make a test call", "Show the users how it works"),
+      job("Video conference problem", "Check the camera, microphone and network", "Make a test call with the user"),
+      job("No sound or picture", "Check the source, cable and input", "Fix it and test with the user"),
+      job("Audio video rack wiring", "Wire and label it", "Check the cooling", "Photo of the finished rack"),
+      job("Public address and background music", "Test every zone", "Test the link with the fire alarm"),
+      job("TV system (IPTV or SMATV)", "Check the signal at each point", "Tune the channels"),
+      job("Event audio video support", "Set up and test before the guests arrive", "Stay until the end", "Count the equipment"),
+      job("Audio video AMC visit", "Clean the filters and lenses", "Test every room", "Write down what needs replacing"),
     ],
   },
   {
@@ -298,6 +388,12 @@ export function toggleJob(about: string, title: string): string {
   const next = now.includes(title) ? now.filter((t) => t !== title) : [...now, title];
   const text = withoutJobs(about);
   return next.length ? `${text}${text ? "\n" : ""}Jobs: ${next.join(", ")}` : text;
+}
+
+/** The jobs in a description that are on our lists, whichever trade they belong to. */
+export function knownJobs(about: string): TradeJob[] {
+  const all = TRADES.flatMap((t) => t.jobs);
+  return listedJobs(about).flatMap((title) => all.find((j) => j.title === title) ?? []);
 }
 
 export const checklist = (j: TradeJob) => j.steps.map((s) => `• ${s}`).join("\n");
