@@ -130,6 +130,24 @@ export function Tick({ draw = false, className = "h-4 w-4" }: { draw?: boolean; 
   );
 }
 
+// A choice to tap on or off.
+export function Chip({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={disabled && !on}
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-left text-sm font-semibold transition duration-150 active:scale-[0.96] disabled:opacity-40 ${
+        on ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand-600"
+      }`}
+    >
+      {on && <Tick draw className="h-3.5 w-3.5 shrink-0" />}
+      {children}
+    </button>
+  );
+}
+
 export const inputClass =
   "block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 " +
   "placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 " +

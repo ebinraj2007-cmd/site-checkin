@@ -80,7 +80,7 @@ export default async function WorkersPage() {
                 {u.id === me.id && <span className="ml-1 font-normal text-slate-500">(you)</span>}
               </p>
               {u.job_title && <p className="truncate text-sm font-semibold text-slate-700">{u.job_title}</p>}
-              {u.about && <p className="line-clamp-2 text-sm text-slate-600">{u.about}</p>}
+              {u.about && <p className="line-clamp-3 text-sm whitespace-pre-line text-slate-600">{u.about}</p>}
               <p className="truncate text-sm text-slate-500">
                 {displayPhone(u.phone)} · {u.open_jobs} open job{u.open_jobs === 1 ? "" : "s"}
               </p>

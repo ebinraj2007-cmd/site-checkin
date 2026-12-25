@@ -65,3 +65,5 @@ deploy steps.
   (pure, unit-tested), `report.ts` loads the rows, `report-pdf.ts` draws the PDF with the
   fonts in `assets/fonts` (one per script; `next.config.ts` ships them with the route).
 - `users.role` is access (manager or worker). What someone does is `job_title` and `about`.
+- `src/lib/trades.ts` holds the kinds of technician, their usual jobs and checklists. Jobs
+  someone does are the last line of `about` ("Jobs: a, b"), so job titles there have no commas.

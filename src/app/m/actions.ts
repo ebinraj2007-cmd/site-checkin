@@ -22,6 +22,7 @@ import { inviteMessage, joinMessage } from "@/lib/messages";
 import { normalizePhone, whatsappLink } from "@/lib/phone";
 import { removePasskeys } from "@/lib/passkeys";
 import { deleteAllSubscriptions, notifyUsers } from "@/lib/push";
+import { ABOUT_MAX } from "@/lib/trades";
 import { getSettings, saveSettings, setPasskeysRequired, validTimezone } from "@/lib/settings";
 import { formatWhen, localInputToDate } from "@/lib/time";
 
@@ -281,7 +282,7 @@ export async function createWorker(_prev: FormState, form: FormData): Promise<Fo
     role,
     await hashPin(pin),
     text(form, "job_title", 60),
-    text(form, "about", 300),
+    text(form, "about", ABOUT_MAX),
   ]);
   revalidatePath("/m/workers");
   const message = inviteMessage({ name, company: settings.companyName, baseUrl: await appUrl(), phone, pin });
@@ -294,7 +295,7 @@ export async function createInviteAction(_prev: FormState, form: FormData): Prom
   const settings = await getSettings();
   const role = form.get("role") === "manager" ? "manager" : "worker";
   const name = text(form, "name", 80) || null;
-  const token = await createInvite({ role, name, jobTitle: text(form, "job_title", 60), about: text(form, "about", 300) }, me.id);
+  const token = await createInvite({ role, name, jobTitle: text(form, "job_title", 60), about: text(form, "about", ABOUT_MAX) }, me.id);
   const link = `${await appUrl()}/join/${token}`;
   revalidatePath("/m/workers");
   const message = joinMessage({ name, company: settings.companyName, link, role });
@@ -333,7 +334,7 @@ export async function updateWorker(userId: string, _prev: FormState, form: FormD
     role,
     active,
     text(form, "job_title", 60),
-    text(form, "about", 300),
+    text(form, "about", ABOUT_MAX),
   ]);
   if (!active) await cutOff(userId);
   revalidatePath(`/m/workers/${userId}`);

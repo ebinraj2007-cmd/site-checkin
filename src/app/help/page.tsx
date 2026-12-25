@@ -38,11 +38,11 @@ export default async function HelpPage() {
           <Steps>
             <Step title="Invite your team">
               Go to <b>Team</b> → choose the role → <b>Create invite link</b> → <b>Send on WhatsApp</b>. They open the link,
-              type their name and number, and choose their own PIN. You can add their role (like Electrician) and a short description too. Each link works once, for 7 days. Want to set the PIN
+              type their name and number, and choose their own PIN. Choose their role, like <b>ELV technician</b>, and tap the jobs they do. Each link works once, for 7 days. Want to set the PIN
               yourself? Use <b>Or add someone yourself</b> on the same page.
             </Step>
             <Step title="Create a job">
-              Tap <b>+ New job</b>. Give it a title, pick the {member}, set the time, and search the address (drag the pin
+              Tap <b>+ New job</b>. Pick the {member}, tap one of the <b>usual jobs</b> (or type your own title), set the time, and search the address (drag the pin
               if it&apos;s off). Tick what they must send: the boxes start with the answers you gave when you set up. Save,
               and they get a phone notification. If they haven&apos;t turned alerts on, you get a WhatsApp button instead.
               Every job also gets its own login PIN. It&apos;s saved on the job page and goes in the WhatsApp message, and it

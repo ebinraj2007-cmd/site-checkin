@@ -34,6 +34,7 @@ export default async function NewJobPage() {
         fallbackCenter={lastSite}
         timezone={settings.timezone}
         memberLabel={settings.member}
+        industry={settings.industry}
         submitLabel="Create job"
         defaults={{
           title: "",
