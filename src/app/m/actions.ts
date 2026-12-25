@@ -275,11 +275,13 @@ export async function createWorker(_prev: FormState, form: FormData): Promise<Fo
   if (!isValidPin(pin)) return { error: "The PIN must be 6 to 8 digits." };
   const taken = await queryOne("SELECT 1 FROM users WHERE phone = $1", [phone]);
   if (taken) return { error: "Someone with this phone number is already added." };
-  await query("INSERT INTO users (name, phone, role, pin_hash) VALUES ($1, $2, $3, $4)", [
+  await query("INSERT INTO users (name, phone, role, pin_hash, job_title, about) VALUES ($1, $2, $3, $4, $5, $6)", [
     name,
     phone,
     role,
     await hashPin(pin),
+    text(form, "job_title", 60),
+    text(form, "about", 300),
   ]);
   revalidatePath("/m/workers");
   const message = inviteMessage({ name, company: settings.companyName, baseUrl: await appUrl(), phone, pin });
@@ -292,7 +294,7 @@ export async function createInviteAction(_prev: FormState, form: FormData): Prom
   const settings = await getSettings();
   const role = form.get("role") === "manager" ? "manager" : "worker";
   const name = text(form, "name", 80) || null;
-  const token = await createInvite(role, name, me.id);
+  const token = await createInvite({ role, name, jobTitle: text(form, "job_title", 60), about: text(form, "about", 300) }, me.id);
   const link = `${await appUrl()}/join/${token}`;
   revalidatePath("/m/workers");
   const message = joinMessage({ name, company: settings.companyName, link, role });
@@ -324,12 +326,14 @@ export async function updateWorker(userId: string, _prev: FormState, form: FormD
   }
   const taken = await queryOne("SELECT 1 FROM users WHERE phone = $1 AND id <> $2", [phone, userId]);
   if (taken) return { error: "Someone else already uses this phone number." };
-  await query("UPDATE users SET name = $2, phone = $3, role = $4, active = $5 WHERE id = $1", [
+  await query("UPDATE users SET name = $2, phone = $3, role = $4, active = $5, job_title = $6, about = $7 WHERE id = $1", [
     userId,
     name,
     phone,
     role,
     active,
+    text(form, "job_title", 60),
+    text(form, "about", 300),
   ]);
   if (!active) await cutOff(userId);
   revalidatePath(`/m/workers/${userId}`);

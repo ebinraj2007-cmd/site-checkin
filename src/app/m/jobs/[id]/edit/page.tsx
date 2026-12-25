@@ -20,7 +20,7 @@ export default async function EditJobPage(props: PageProps<"/m/jobs/[id]/edit">)
   if (job.status !== "assigned" && job.status !== "arrived") redirect(`/m/jobs/${job.id}`); // reopen first
   // Keep a deactivated worker selectable so saving doesn't silently unassign.
   if (job.assigned_to && !workers.some((w) => w.id === job.assigned_to)) {
-    workers.push({ id: job.assigned_to, name: `${job.worker_name} (inactive)`, role: "worker", alerts: false });
+    workers.push({ id: job.assigned_to, name: `${job.worker_name} (inactive)`, role: "worker", jobTitle: "", about: "", alerts: false });
   }
   return (
     <div className="mx-auto max-w-2xl">

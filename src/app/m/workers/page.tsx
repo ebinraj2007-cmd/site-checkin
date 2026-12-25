@@ -40,7 +40,7 @@ export default async function WorkersPage() {
                   <span className="min-w-0 flex-1 truncate">
                     {i.name ?? "Anyone with the link"}{" "}
                     <span className="text-slate-500">
-                      · {i.role === "manager" ? "Manager" : settings.member} · ends {formatDateTime(i.expires_at, settings.timezone)}
+                      · {i.job_title || (i.role === "manager" ? "Manager" : settings.member)} · ends {formatDateTime(i.expires_at, settings.timezone)}
                     </span>
                   </span>
                   <form action={cancelInviteAction.bind(null, i.id)}>
@@ -79,6 +79,8 @@ export default async function WorkersPage() {
                 {u.name}
                 {u.id === me.id && <span className="ml-1 font-normal text-slate-500">(you)</span>}
               </p>
+              {u.job_title && <p className="truncate text-sm font-semibold text-slate-700">{u.job_title}</p>}
+              {u.about && <p className="line-clamp-2 text-sm text-slate-600">{u.about}</p>}
               <p className="truncate text-sm text-slate-500">
                 {displayPhone(u.phone)} · {u.open_jobs} open job{u.open_jobs === 1 ? "" : "s"}
               </p>

@@ -24,8 +24,8 @@ export async function joinAction(token: string, _prev: JoinState, form: FormData
   const pinHash = await hashPin(pin);
 
   const result = await transaction(async (q) => {
-    const [invite] = await q.query<{ id: string; role: string }>(
-      `SELECT id, role FROM invites
+    const [invite] = await q.query<{ id: string; role: string; job_title: string; about: string }>(
+      `SELECT id, role, job_title, about FROM invites
         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() FOR UPDATE`,
       [inviteToken.hash(token)],
     );
@@ -34,8 +34,8 @@ export async function joinAction(token: string, _prev: JoinState, form: FormData
       return { error: "This number already has a login. Log in with it instead, or ask your manager to reset your PIN." };
     }
     const [user] = await q.query<{ id: string }>(
-      "INSERT INTO users (name, phone, role, pin_hash) VALUES ($1, $2, $3, $4) RETURNING id",
-      [name, phone, invite.role, pinHash],
+      "INSERT INTO users (name, phone, role, pin_hash, job_title, about) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+      [name, phone, invite.role, pinHash, invite.job_title, invite.about],
     );
     await q.query("UPDATE invites SET used_at = now(), used_by = $2 WHERE id = $1", [invite.id, user.id]);
     return { userId: user.id, role: invite.role };

@@ -3,6 +3,7 @@
 import { ActionResult } from "@/components/ActionResult";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useFormAction } from "@/components/useFormAction";
+import { RoleFields } from "@/components/RoleFields";
 import { Field, inputClass } from "@/components/ui";
 import { createWorker } from "../actions";
 
@@ -20,12 +21,13 @@ export function AddWorkerForm({ member }: { member: string }) {
         <Field label="PIN" htmlFor="pin" hint="Leave empty to make one up.">
           <input id="pin" name="pin" inputMode="numeric" pattern="\d{6,8}" maxLength={8} className={inputClass} />
         </Field>
-        <Field label="Role" htmlFor="role">
+        <Field label="Access" htmlFor="role">
           <select id="role" name="role" defaultValue="worker" className={inputClass}>
             <option value="worker">{member}: gets jobs and checks in</option>
             <option value="manager">Manager: creates jobs and sees everything</option>
           </select>
         </Field>
+        <RoleFields />
       </div>
       <SubmitButton pending={pending} pendingText="Adding…">Add {member.toLowerCase()}</SubmitButton>
       <ActionResult state={state} whatsappLabel="Send login on WhatsApp" />

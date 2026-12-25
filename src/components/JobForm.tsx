@@ -10,7 +10,7 @@ import { useFormAction } from "./useFormAction";
 import { WhenPicker } from "./WhenPicker";
 import { Alert, Card, Field, inputClass } from "./ui";
 
-export type WorkerOption = { id: string; name: string; role: string; alerts: boolean };
+export type WorkerOption = { id: string; name: string; role: string; jobTitle?: string; about?: string; alerts: boolean };
 
 export type JobDefaults = {
   title: string;
@@ -106,12 +106,14 @@ export function JobForm({
                     {g.people.map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name}
+                        {w.jobTitle ? ` – ${w.jobTitle}` : ""}
                         {w.role === "manager" ? " (manager)" : ""}
                       </option>
                     ))}
                   </optgroup>
                 ))}
             </select>
+            {worker?.about && <p className="text-sm text-slate-700">{worker.about}</p>}
             {workerLocked && <input type="hidden" name="assigned_to" value={workerId} />}
           </Field>
           <Field label="Date & time" htmlFor="job-date" hint={`Optional. Times are in ${timezone}.`}>

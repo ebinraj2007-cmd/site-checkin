@@ -61,3 +61,7 @@ deploy steps.
   `requireUser`, `requireManager`); layouts are not an auth boundary.
 - Times are stored in UTC and shown in the company timezone from settings (`src/lib/time.ts`).
 - Forms that can come back with an error use `useFormAction` (keeps what the user typed).
+- Reports (`/m/reports`): `src/lib/report-query.ts` is the address and the typed request
+  (pure, unit-tested), `report.ts` loads the rows, `report-pdf.ts` draws the PDF with the
+  fonts in `assets/fonts` (one per script; `next.config.ts` ships them with the route).
+- `users.role` is access (manager or worker). What someone does is `job_title` and `about`.

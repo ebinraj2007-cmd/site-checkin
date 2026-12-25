@@ -112,6 +112,15 @@ export async function putFile(key: string, data: Uint8Array, contentType: string
   ]);
 }
 
+// The file itself, for the server's own use (photos in a PDF report). null when it's gone.
+export async function readStoredFile(key: string): Promise<Uint8Array | null> {
+  const res = await fileResponse(key);
+  if (res.ok) return new Uint8Array(await res.arrayBuffer());
+  const url = res.headers.get("location");
+  const file = url ? await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => null) : null;
+  return file?.ok ? new Uint8Array(await file.arrayBuffer()) : null;
+}
+
 export async function fileResponse(key: string): Promise<Response> {
   const row = await queryOne<{ content_type: string; data: Uint8Array }>(
     "SELECT content_type, data FROM files WHERE key = $1",

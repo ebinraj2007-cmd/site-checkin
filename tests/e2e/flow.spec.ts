@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { devices } from "@playwright/test";
 import path from "node:path";
@@ -83,7 +84,7 @@ async function createJob(
 ) {
   await manager.goto("/m/jobs/new");
   await manager.getByLabel("Job title").fill(title);
-  await manager.getByLabel("Worker", { exact: true }).selectOption({ label: opts.worker ?? "Ravi Kumar" });
+  await manager.getByLabel("Worker", { exact: true }).selectOption({ label: opts.worker ?? "Ravi Kumar – AC technician" });
   await manager.getByLabel("Paste a Google Maps link or coordinates").fill(where);
   for (const step of opts.check ?? []) await manager.getByRole("checkbox", { name: new RegExp(`^${step}`) }).check();
   for (const step of opts.uncheck ?? []) await manager.getByRole("checkbox", { name: new RegExp(`^${step}`) }).uncheck();
@@ -208,13 +209,15 @@ test("manager adds a worker and gets a WhatsApp invite", async () => {
   await manager.getByLabel("Name", { exact: true }).fill("Ravi Kumar");
   await manager.getByLabel("Mobile number").fill("050 222 2222");
   await manager.getByLabel("PIN", { exact: true }).fill("246810");
+  await manager.locator("#job-title").fill("AC technician");
+  await manager.locator("#about").fill("Covers Jumeirah and Deira.");
   await manager.getByRole("button", { name: "Add worker" }).click();
   await expect(manager.getByText("Ravi Kumar added. PIN: 246810")).toBeVisible();
   const invite = manager.getByRole("link", { name: /Send login on WhatsApp/ });
   const href = await invite.getAttribute("href");
   expect(href).toMatch(/^https:\/\/wa\.me\/971502222222\?text=/);
   expect(decodeURIComponent(href!)).toContain("PIN: 246810");
-  await expect(manager.getByRole("link", { name: /Ravi Kumar/ })).toBeVisible();
+  await expect(manager.getByRole("link", { name: /Ravi Kumar.*AC technician.*Covers Jumeirah/ })).toBeVisible();
 
   // Same number twice is refused.
   await manager.getByLabel("Name", { exact: true }).fill("Ravi Again");
@@ -227,7 +230,7 @@ test("manager adds a worker and gets a WhatsApp invite", async () => {
 test("manager creates a job with every proof step", async () => {
   await manager.goto("/m/jobs/new");
   await manager.getByLabel("Job title").fill(JOB_TITLE);
-  await manager.getByLabel("Worker", { exact: true }).selectOption({ label: "Ravi Kumar" });
+  await manager.getByLabel("Worker", { exact: true }).selectOption({ label: "Ravi Kumar – AC technician" });
   await expect(manager.getByText("Hasn't turned on job alerts yet")).toBeVisible();
   await manager.getByLabel("Address", { exact: true }).fill("Villa 12, Street 5, Jumeirah");
   await manager.getByLabel("Paste a Google Maps link or coordinates").fill(`${SITE.latitude}, ${SITE.longitude}`);
@@ -431,10 +434,39 @@ test("manager sees the proof and exports it", async () => {
   expect(csv).toContain(",971 55 333 4444,"); // no "+" for spreadsheets to trip on
 });
 
+test("a report covers the days asked for, and downloads as a PDF", async () => {
+  await manager.goto("/m/reports");
+  await expect(manager.getByRole("link", { name: new RegExp(JOB_TITLE) })).toBeVisible();
+  const ask = manager.getByRole("searchbox", { name: "Ask for a report" });
+  await ask.fill("Ravi jumeirah today");
+  await ask.press("Enter");
+  await expect(manager).toHaveURL(/period=day&from=\d{4}-\d\d-\d\d&worker=[0-9a-f-]{36}&q=jumeirah$/);
+  await expect(manager.getByRole("link", { name: new RegExp(JOB_TITLE) })).toBeVisible();
+  await expect(manager.getByLabel("Worker", { exact: true })).toHaveValue(/.+/);
+  await shot(manager, "19-report");
+  await ask.fill("yesterday");
+  await ask.press("Enter");
+  await expect(manager.getByText(/^No jobs were finished in/)).toBeVisible();
+  await expect(manager.getByRole("button", { name: "Download PDF" })).toBeHidden();
+
+  await manager.getByRole("link", { name: "Month" }).click();
+  await manager.getByLabel("Put the photos in the PDF").check();
+  const download = manager.waitForEvent("download");
+  await manager.getByRole("button", { name: "Download PDF" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^work-report-\d{4}-\d\d-01-to-\d{4}-\d\d-\d\d\.pdf$/);
+  const pdf = readFileSync(await file.path());
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(pdf.toString("latin1").match(/\/Subtype \/Image/g)?.length).toBe(3); // arrival, work, leaving
+
+  // Only managers get reports.
+  expect((await worker.request.get("/api/report?period=month")).status()).toBe(403);
+});
+
 test("an on-site job stays with its worker, and reopening starts a new visit", async () => {
   await manager.goto("/m/jobs/new");
   await manager.getByLabel("Job title").fill("Pump repair");
-  await manager.getByLabel("Worker", { exact: true }).selectOption({ label: "Ravi Kumar" });
+  await manager.getByLabel("Worker", { exact: true }).selectOption({ label: "Ravi Kumar – AC technician" });
   await manager.getByLabel("Paste a Google Maps link or coordinates").fill(`${SITE.latitude}, ${SITE.longitude}`);
   // New jobs ask for a leaving photo, so they get a real time on site.
   await expect(manager.getByRole("checkbox", { name: /^Leaving photo/ })).toBeChecked();

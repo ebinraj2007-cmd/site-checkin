@@ -292,4 +292,15 @@ END $$;
 ALTER TABLE jobs ADD COLUMN login_pin text;
 `,
   },
+  {
+    id: 7,
+    // What someone does ("Electrician") and a few words about it, in the company's own
+    // words. Nothing to do with role, which is what they may do in the app.
+    sql: `
+ALTER TABLE users ADD COLUMN job_title text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN about text NOT NULL DEFAULT '';
+ALTER TABLE invites ADD COLUMN job_title text NOT NULL DEFAULT '';
+ALTER TABLE invites ADD COLUMN about text NOT NULL DEFAULT '';
+`,
+  },
 ];
