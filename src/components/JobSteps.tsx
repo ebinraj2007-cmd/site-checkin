@@ -17,6 +17,7 @@ import {
   type SkipStep,
 } from "@/lib/job-rules";
 import { CameraCapture, type CaptureResult } from "./CameraCapture";
+import { PhotoView } from "./PhotoView";
 import { SignaturePad } from "./SignaturePad";
 import { Alert, buttonClass, inputClass } from "./ui";
 
@@ -36,6 +37,7 @@ export type StepJob = {
   codeTriesLeft: number;
   notes: string;
   signatureName: string;
+  customerName: string;
   signatureUrl: string | null;
   signedAtText: string | null;
   arrivedAtText: string | null;
@@ -229,7 +231,7 @@ export function JobSteps({
               detail={onSite ? "What was done, parts used, anything the office should know." : undefined}
             >
               {onSite ? (
-                <NotesBox jobId={job.id} initial={job.notes} onSaved={() => done("Notes saved.")} onConflict={conflict} />
+                <NotesBox jobId={job.id} initial={job.notes} onSaved={() => router.refresh()} onConflict={conflict} />
               ) : (
                 <p className="whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm">{job.notes}</p>
               )}
@@ -285,7 +287,7 @@ export function JobSteps({
                 onSite &&
                 !skipFor("signature") && (
                   <>
-                    <SignaturePad jobId={job.id} onSaved={() => done("Signature saved.")} onConflict={conflict} />
+                    <SignaturePad jobId={job.id} customerName={job.customerName} onSaved={() => done("Signature saved.")} onConflict={conflict} />
                     <SkipStepBox
                       jobId={job.id}
                       step="signature"
@@ -416,7 +418,7 @@ function Step({
 
 function Thumb({ photo, small = false }: { photo: StepPhoto; small?: boolean }) {
   return (
-    <a href={photo.url} target="_blank" rel="noopener noreferrer" className="relative block overflow-hidden rounded-xl bg-slate-900">
+    <PhotoView src={photo.url} alt={`${photo.kind} photo`} className="relative block w-full overflow-hidden rounded-xl bg-slate-100">
       {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
       <img src={photo.url} alt={`${photo.kind} photo`} className={`w-full ${small ? "aspect-square object-cover" : "max-h-72 object-contain"}`} />
       {small && (photo.review === "pending" || photo.review === "rejected") && (
@@ -428,7 +430,7 @@ function Thumb({ photo, small = false }: { photo: StepPhoto; small?: boolean }) 
           {photo.review === "pending" ? "Checking" : "Rejected"}
         </span>
       )}
-    </a>
+    </PhotoView>
   );
 }
 
@@ -444,11 +446,14 @@ function NotesBox({
   onConflict: (message: string) => void;
 }) {
   const [notes, setNotes] = useState(initial);
+  const [saved, setSaved] = useState(initial); // what the server has
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dirty = notes.trim() !== initial.trim();
+  const dirty = notes.trim() !== saved.trim();
 
+  // Runs when they leave the box too, so typed notes never wait on a button press.
   async function save() {
+    if (saving || !dirty) return;
     setSaving(true);
     setError(null);
     try {
@@ -460,6 +465,7 @@ function NotesBox({
       const data = await res.json().catch(() => ({}));
       if (res.status === 409 || res.status === 404) return onConflict(data.error ?? "This job changed in the meantime.");
       if (!res.ok) throw new Error(data.error ?? "Saving failed.");
+      setSaved(notes);
       onSaved();
     } catch (e) {
       setError(e instanceof TypeError ? "No internet connection. Try again when you have signal." : (e as Error).message);
@@ -473,6 +479,7 @@ function NotesBox({
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
+        onBlur={save}
         rows={4}
         maxLength={4000}
         aria-label="Notes"
@@ -481,7 +488,7 @@ function NotesBox({
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="button" onClick={save} disabled={saving || !dirty} className={buttonClass("secondary", "md", "w-full")}>
-        {saving ? "Saving…" : dirty ? "Save notes" : "Saved"}
+        {saving ? "Saving…" : dirty || !notes.trim() ? "Save notes" : "✓ Notes saved"}
       </button>
     </div>
   );

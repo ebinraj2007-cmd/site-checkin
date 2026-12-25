@@ -36,7 +36,11 @@ async function post(url: string, body: unknown) {
 // What went wrong, in words for the person holding the phone.
 export function passkeyError(e: unknown): string {
   const name = (e as { name?: string })?.name;
-  if (name === "NotAllowedError" || name === "AbortError") return "Cancelled, or the phone didn't confirm it's you. Try again.";
+  if (name === "NotAllowedError" || name === "AbortError") {
+    return isIPhone()
+      ? "That didn't finish. If your iPhone asked how to manage passkeys, open Settings → General → AutoFill & Passwords, turn on Passwords, then try again. Your PIN still works."
+      : "Cancelled, or the phone didn't confirm it's you. Try again, or keep using your PIN.";
+  }
   if (name === "InvalidStateError") return "This phone already has fingerprint login for you.";
   if (name === "NotSupportedError" || name === "SecurityError") return "This phone or browser can't use fingerprint login.";
   if (e instanceof TypeError) return "No internet connection. Try again when you have signal.";
@@ -105,4 +109,9 @@ export async function loginWithPasskey(): Promise<string> {
     },
   });
   return data.redirect ?? "/";
+}
+
+/** iPhones say Face ID, and need a password app switched on before they save a passkey. */
+export function isIPhone(): boolean {
+  return typeof navigator !== "undefined" && /iPhone/.test(navigator.userAgent);
 }

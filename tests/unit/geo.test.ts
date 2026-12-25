@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkOnSite, distanceMeters, formatDistance, isGoogleMapsFetchable, parseLocation } from "@/lib/geo";
+import { checkOnSite, distanceMeters, formatDistance, isGoogleMapsFetchable, parseLocation, splitPlaceWords } from "@/lib/geo";
 
 const site = { lat: 25.2048, lng: 55.2708, radius: 150 };
 
@@ -97,5 +97,16 @@ describe("isGoogleMapsFetchable", () => {
     ]) {
       expect(isGoogleMapsFetchable(link)).toBe(false);
     }
+  });
+});
+
+describe("splitPlaceWords", () => {
+  it("splits place words typed together", () => {
+    expect(splitPlaceWords("megamall dubai")).toBe("mega mall dubai");
+    expect(splitPlaceWords("Burjtower")).toBe("Burj tower");
+  });
+  it("leaves normal words alone", () => {
+    expect(splitPlaceWords("mega mall")).toBe("mega mall");
+    expect(splitPlaceWords("small street")).toBe("small street");
   });
 });

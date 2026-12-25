@@ -90,7 +90,7 @@ export async function jobsForWorker(userId: string): Promise<Job[]> {
       WHERE j.assigned_to = $1
         AND (j.status IN ('assigned', 'arrived')
              OR (j.status = 'completed' AND j.completed_at > now() - interval '7 days'))
-      ORDER BY (j.status = 'completed'), j.scheduled_at ASC NULLS LAST, j.created_at ASC`,
+      ORDER BY (j.status = 'completed'), CASE WHEN j.status = 'completed' THEN j.completed_at END DESC, j.scheduled_at ASC NULLS LAST, j.created_at ASC`,
     [userId],
   );
 }

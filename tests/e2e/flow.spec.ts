@@ -358,8 +358,8 @@ test("worker checks in on site and completes every step", async () => {
   await takePhoto(worker, /Add work photo/, "Photo added.");
 
   await worker.getByLabel("Notes").fill("Replaced the filter and cleaned the coils.");
-  await worker.getByRole("button", { name: "Save notes" }).click();
-  await expect(worker.getByText("Notes saved.")).toBeVisible();
+  await worker.getByLabel("Notes").blur(); // leaving the box is enough
+  await expect(worker.getByRole("button", { name: "✓ Notes saved" })).toBeVisible();
 
   await worker.getByLabel("Customer's name").fill("Ali Hassan");
   const pad = worker.getByLabel("Signature box");
@@ -395,6 +395,12 @@ test("manager sees the proof and exports it", async () => {
   await expect(manager.getByText("Replaced the filter and cleaned the coils.")).toBeVisible();
   await expect(manager.getByText("✓ Signed by Ali Hassan")).toBeVisible();
   await expect(manager.getByText("✓ Left the site")).toBeVisible();
+  // Photos open inside the app, not in a new browser page.
+  await manager.getByRole("button", { name: "Open arrival photo" }).click();
+  const viewer = manager.getByRole("dialog", { name: "arrival photo" });
+  await expect(viewer.getByRole("img")).toBeVisible();
+  await viewer.getByRole("button", { name: "Close" }).click();
+  await expect(viewer).toBeHidden();
   await expect(manager.getByText(/Time on site:/)).toBeVisible();
   await expect(manager.getByText(/\d+ m from site/).first()).toBeVisible();
 

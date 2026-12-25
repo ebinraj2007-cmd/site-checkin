@@ -25,9 +25,11 @@ export function MapPicker({
   const [point, setPoint] = useState<LatLng | null>(defaultPoint);
   const [address, setAddress] = useState(defaultAddress);
   const [results, setResults] = useState<Result[] | null>(null);
+  const [abroad, setAbroad] = useState(false); // nothing matched in the company's country
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
+  const [moved, setMoved] = useState(false); // pin set from GPS while an address was typed
   const mapEl = useRef<HTMLDivElement>(null);
   const leaflet = useRef<{ L: typeof Leaflet; map: Leaflet.Map } | null>(null);
   const marker = useRef<Leaflet.Marker | null>(null);
@@ -44,6 +46,15 @@ export function MapPicker({
       map.on("click", (e: Leaflet.LeafletMouseEvent) => setPoint({ lat: e.latlng.lat, lng: e.latlng.lng }));
       leaflet.current = { L, map };
       setReady(true);
+      if (!start) {
+        fetch("/api/geocode?home=1")
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            // Not if they've already picked a place.
+            if (!cancelled && data?.center && !marker.current) map?.setView([data.center.lat, data.center.lng], 7);
+          })
+          .catch(() => {});
+      }
     });
     return () => {
       cancelled = true;
@@ -88,7 +99,8 @@ export function MapPicker({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setResults(data.results);
-      if (!data.results.length) setError("No match. Try a shorter address, or tap the map.");
+      setAbroad(!!data.abroad);
+      if (!data.results.length) setError("No match. Try the area or street name, paste a Google Maps link, or tap the map.");
     } catch (e) {
       setError((e as Error).message || "Search failed. Tap the map instead.");
     } finally {
@@ -104,6 +116,7 @@ export function MapPicker({
       (pos) => {
         setBusy(null);
         flyTo({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setMoved(!!address.trim());
       },
       () => {
         setBusy(null);
@@ -146,8 +159,12 @@ export function MapPicker({
           <input
             id="address"
             name="address"
+            autoComplete="off"
             value={address}
-            onChange={(e) => setAddress(e.target.value)}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              setMoved(false);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -162,6 +179,11 @@ export function MapPicker({
             {busy === "search" ? "…" : "Find"}
           </button>
         </div>
+        {results && results.length > 0 && abroad && (
+          <p className="mt-2 text-sm text-amber-700">
+            Nothing found in your country. These are in other countries. Not what you meant? Try the area or street name.
+          </p>
+        )}
         {results && results.length > 0 && (
           <ul className="mt-2 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
             {results.map((r) => (
@@ -171,6 +193,7 @@ export function MapPicker({
                   className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
                   onClick={() => {
                     flyTo({ lat: r.lat, lng: r.lng });
+                    setMoved(false);
                     setResults(null);
                   }}
                 >
@@ -200,8 +223,13 @@ export function MapPicker({
       <p className={`text-sm ${point ? "text-slate-600" : "text-amber-700"}`}>
         {point
           ? `Pin: ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}. Drag it to adjust. The circle is the check-in area.`
-          : "Tap the map to drop the pin where the worker must be."}
+          : "Type the address and press Find, or tap the map to drop the pin."}
       </p>
+      {moved && (
+        <p className="text-sm text-amber-700">
+          The pin is now where you are, but the address still says “{address.trim()}”. Change it if that&apos;s not the same place.
+        </p>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <input type="hidden" name="lat" value={point ? point.lat.toFixed(6) : ""} />
       <input type="hidden" name="lng" value={point ? point.lng.toFixed(6) : ""} />

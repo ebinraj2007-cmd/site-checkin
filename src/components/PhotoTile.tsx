@@ -4,6 +4,7 @@ import { formatDistance, mapsLink } from "@/lib/geo";
 import { FLAGS, isStrongFlag, REQUEST_REASONS, type JobPhoto } from "@/lib/job-rules";
 import { countryName } from "@/lib/phone";
 import { formatDateTime, formatDuration, formatStamp } from "@/lib/time";
+import { PhotoView } from "./PhotoView";
 import { Badge } from "./ui";
 
 // A gap this size between the phone's shutter time and the server's receipt is worth showing.
@@ -36,7 +37,7 @@ export function PhotoTile({
   return (
     <figure className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="relative">
-        <a href={src} target="_blank" rel="noopener noreferrer" className="block bg-slate-900">
+        <PhotoView src={src} alt={`${photo.kind} photo`} className="block w-full bg-slate-100">
           {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
           <img
             src={src}
@@ -44,17 +45,16 @@ export function PhotoTile({
             loading="lazy"
             className={`w-full object-contain ${compact ? "aspect-square object-cover" : "max-h-96"}`}
           />
-        </a>
+        </PhotoView>
         {selfie && !compact && (
-          <a
-            href={selfie}
-            target="_blank"
-            rel="noopener noreferrer"
+          <PhotoView
+            src={selfie}
+            alt="Selfie"
             className="absolute top-2 right-2 block overflow-hidden rounded-lg border-2 border-white shadow-lg"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
             <img src={selfie} alt="Selfie" loading="lazy" className="h-24 w-18 bg-slate-800 object-cover" />
-          </a>
+          </PhotoView>
         )}
         {compact && (photo.review === "pending" || photo.review === "rejected") && (
           <span className="absolute top-1 left-1">

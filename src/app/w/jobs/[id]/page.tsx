@@ -33,7 +33,7 @@ export default async function WorkerJobPage(props: PageProps<"/w/jobs/[id]">) {
 
   return (
     <div className="space-y-3">
-      <Link href="/w" className="text-sm font-semibold text-slate-500">
+      <Link href="/w" className="inline-block py-1 text-sm font-semibold text-slate-500">
         ← My jobs
       </Link>
       <Card className="space-y-3">
@@ -99,6 +99,7 @@ export default async function WorkerJobPage(props: PageProps<"/w/jobs/[id]">) {
           codeTriesLeft: Math.max(0, CODE_MAX_ATTEMPTS - job.code_attempts),
           notes: job.notes,
           signatureName: job.signature_name,
+          customerName: job.customer_name,
           signatureUrl: job.signature_file ? `/api/files/${job.signature_file}` : null,
           signedAtText: job.signed_at ? formatDateTime(job.signed_at, tz, now) : null,
           arrivedAtText: job.arrived_at ? formatDateTime(job.arrived_at, tz, now) : null,
