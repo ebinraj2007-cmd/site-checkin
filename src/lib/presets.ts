@@ -110,6 +110,11 @@ export function plural(word: string): string {
   return word + "s";
 }
 
+/** "a technician", "an engineer". */
+export function withArticle(word: string): string {
+  return `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
+}
+
 export const RADIUS_CHOICES = [
   { value: 100, label: "100 m: a single shop or flat" },
   { value: 150, label: "150 m: a house or building" },

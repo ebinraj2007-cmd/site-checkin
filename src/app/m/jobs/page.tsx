@@ -27,7 +27,7 @@ export default async function JobsPage(props: PageProps<"/m/jobs">) {
   const params = await props.searchParams;
   const view: View = VIEWS.some((v) => v.key === params.view) ? (params.view as View) : "open";
   const worker = typeof params.worker === "string" ? params.worker : undefined;
-  const [{ timezone }, found, users] = await Promise.all([
+  const [{ timezone, member }, found, users] = await Promise.all([
     getSettings(),
     listJobs({ view, workerId: worker, limit: PAGE + 1 }),
     listUsers(),
@@ -66,7 +66,7 @@ export default async function JobsPage(props: PageProps<"/m/jobs">) {
           ))}
         </div>
         <Suspense>
-          <WorkerFilter workers={users.map((u) => ({ id: u.id, name: u.name }))} />
+          <WorkerFilter member={member} workers={users.map((u) => ({ id: u.id, name: u.name }))} />
         </Suspense>
       </div>
 
@@ -81,7 +81,7 @@ export default async function JobsPage(props: PageProps<"/m/jobs">) {
         <div className="space-y-5">
           {groups.map((g) => (
             <section key={g.key} className="space-y-2">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">{g.label}</h2>
+              <h2 className="text-sm font-bold text-slate-600">{g.label}</h2>
               {g.jobs.map((j) => (
                 <JobRow key={j.id} job={j} href={`/m/jobs/${j.id}`} tz={timezone} now={now} />
               ))}
@@ -89,7 +89,7 @@ export default async function JobsPage(props: PageProps<"/m/jobs">) {
           ))}
           {found.length > PAGE && (
             <p className="text-sm text-slate-500">
-              Showing {PAGE} jobs. Choose a worker to narrow the list, or use Export CSV to get all of them.
+              Showing {PAGE} jobs. Choose a person to narrow the list, or use Export CSV to get all of them.
             </p>
           )}
         </div>

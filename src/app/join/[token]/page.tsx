@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Card } from "@/components/ui";
 import { openInvite } from "@/lib/invites";
+import { withArticle } from "@/lib/presets";
 import { getSettings } from "@/lib/settings";
 import { JoinForm } from "./JoinForm";
 
@@ -20,7 +21,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
             <p className="text-sm font-semibold text-brand-700">{settings.companyName}</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">Create your login</h1>
             <p className="mt-2 text-sm text-slate-600">
-              You&apos;re joining as {invite.role === "manager" ? "a manager" : `a ${settings.member.toLowerCase()}`}. From now
+              You&apos;re joining as {invite.role === "manager" ? "a manager" : withArticle(settings.member.toLowerCase())}. From now
               on you log in with your mobile number and this PIN.
             </p>
           </div>

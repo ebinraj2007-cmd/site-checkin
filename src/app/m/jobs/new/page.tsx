@@ -16,7 +16,7 @@ export default async function NewJobPage() {
   const onlyMe = workers.every((w) => w.id === me.id);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="New job" subtitle="The worker gets a notification, and must send a photo from the site when they arrive." />
+      <PageTitle title="New job" subtitle="They get a notification, and must send a photo from the site when they arrive." />
       {onlyMe && (
         <div className="mb-4">
           <Alert tone="amber">
@@ -34,7 +34,7 @@ export default async function NewJobPage() {
         fallbackCenter={lastSite}
         timezone={settings.timezone}
         memberLabel={settings.member}
-        submitLabel="Create job & notify worker"
+        submitLabel="Create job"
         defaults={{
           title: "",
           assignedTo: "",

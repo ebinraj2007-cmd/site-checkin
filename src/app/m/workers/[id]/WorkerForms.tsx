@@ -8,7 +8,7 @@ import { resetPin, updateWorker } from "../../actions";
 
 type Worker = { id: string; name: string; phone: string; role: string; active: boolean };
 
-export function EditWorkerForm({ worker, isMe }: { worker: Worker; isMe: boolean }) {
+export function EditWorkerForm({ worker, isMe, member }: { worker: Worker; isMe: boolean; member: string }) {
   const [state, onSubmit, pending] = useFormAction(updateWorker.bind(null, worker.id), null);
   return (
     <form onSubmit={onSubmit} className="space-y-3">
@@ -21,7 +21,7 @@ export function EditWorkerForm({ worker, isMe }: { worker: Worker; isMe: boolean
         </Field>
         <Field label="Role" htmlFor="role">
           <select id="role" name="role" defaultValue={worker.role} disabled={isMe} className={inputClass}>
-            <option value="worker">Worker: gets jobs and checks in</option>
+            <option value="worker">{member}: gets jobs and checks in</option>
             <option value="manager">Manager: creates jobs and sees everything</option>
           </select>
           {isMe && <input type="hidden" name="role" value="manager" />}

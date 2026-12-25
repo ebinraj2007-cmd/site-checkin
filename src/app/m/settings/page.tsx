@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { CopyButton } from "@/components/CopyButton";
+import { LogoutButton } from "@/components/LogoutButton";
 import { PasskeySetup } from "@/components/PasskeySetup";
 import { PushSetup } from "@/components/PushSetup";
 import { Card, LinkButton, PageTitle } from "@/components/ui";
-import { presetById } from "@/lib/presets";
+import { plural, presetById } from "@/lib/presets";
 import { appUrl } from "@/lib/app-url";
 import { requireManager } from "@/lib/auth";
 import { listPasskeys } from "@/lib/passkeys";
@@ -21,17 +22,25 @@ export default async function SettingsPage() {
     passkeysRequired(),
     listPasskeys(me.id),
   ]);
+  const members = plural(settings.member).toLowerCase();
   const loginUrl = `${baseUrl}/login`;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageTitle title="Settings" />
+      <Card className="flex items-center gap-2 sm:hidden">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{me.name}</span>
+        <LinkButton href="/help" variant="secondary">
+          Guide
+        </LinkButton>
+        <LogoutButton />
+      </Card>
       <Card>
         <h2 className="mb-3 text-base font-bold">Job alerts on this device</h2>
         <PushSetup />
       </Card>
       <Card>
         <h2 className="mb-1 text-base font-bold">App link for your team</h2>
-        <p className="mb-3 text-sm text-slate-600">Workers open this on their phone and log in with their number and PIN.</p>
+        <p className="mb-3 text-sm text-slate-600">Your {members} open this on their phone and log in with their number and PIN.</p>
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 px-3 py-2 text-sm">{loginUrl}</code>
           <CopyButton text={loginUrl} />
@@ -56,13 +65,13 @@ export default async function SettingsPage() {
         <p className="text-sm text-slate-600">
           Every photo is checked automatically: the same or a look-alike photo sent again, a GPS point copied from the job
           pin, travel faster than a car can go, one phone used for two people, and more. Check-ins with warning signs, and
-          ones workers send for approval, wait in{" "}
+          ones your {members} send for approval, wait in{" "}
           <a href="/m/review" className="font-semibold text-brand-700 underline">
             Review
           </a>{" "}
           and don&apos;t count until you approve them. Per job you can also ask for a selfie and a code from the customer.
         </p>
-        <SecurityForm requirePasskeys={required} />
+        <SecurityForm member={settings.member} requirePasskeys={required} />
       </Card>
       <Card>
         <h2 className="mb-3 text-base font-bold">My PIN</h2>

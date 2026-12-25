@@ -9,19 +9,19 @@ import { getSettings } from "@/lib/settings";
 import { getUserRow } from "@/lib/users";
 import { EditWorkerForm, ResetPinForm } from "./WorkerForms";
 
-export const metadata: Metadata = { title: "Worker" };
+export const metadata: Metadata = { title: "Team member" };
 
 export default async function WorkerPage(props: PageProps<"/m/workers/[id]">) {
   const me = await requireManager();
   const { id } = await props.params;
   const worker = await getUserRow(id);
   if (!worker) notFound();
-  const [{ timezone }, jobs] = await Promise.all([getSettings(), listJobs({ view: "all", workerId: worker.id, limit: 20 })]);
+  const [{ timezone, member }, jobs] = await Promise.all([getSettings(), listJobs({ view: "all", workerId: worker.id, limit: 20 })]);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <Link href="/m/workers" className="text-sm font-semibold text-slate-500 hover:text-slate-800">
-          ← Workers
+          ← Team
         </Link>
         <PageTitle
           title={worker.name}
@@ -44,6 +44,7 @@ export default async function WorkerPage(props: PageProps<"/m/workers/[id]">) {
       </div>
       <Card>
         <EditWorkerForm
+          member={member}
           worker={{ id: worker.id, name: worker.name, phone: worker.phone, role: worker.role, active: worker.active }}
           isMe={worker.id === me.id}
         />

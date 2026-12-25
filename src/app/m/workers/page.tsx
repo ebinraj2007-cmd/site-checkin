@@ -59,7 +59,7 @@ export default async function WorkersPage() {
           Or add someone yourself, and choose their PIN for them
         </summary>
         <div className="mt-4">
-          <AddWorkerForm />
+          <AddWorkerForm member={settings.member} />
         </div>
       </details>
       <h2 className="text-base font-bold">

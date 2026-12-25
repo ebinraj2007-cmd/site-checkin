@@ -47,7 +47,7 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
           </Field>
         </div>
         <p className="-mt-2 text-xs text-slate-500">
-          The country code is used for workers&apos; numbers typed without one, and for WhatsApp links.
+          The country code is used for your team&apos;s numbers when typed without one, and for WhatsApp links.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Choose a PIN" htmlFor="pin" hint="6–8 digits">

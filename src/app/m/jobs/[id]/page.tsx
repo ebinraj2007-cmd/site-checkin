@@ -98,14 +98,14 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
           {open && <LinkButton href={`/m/jobs/${job.id}/edit`} variant="secondary">Edit</LinkButton>}
           {open && (
             <form action={cancelJob.bind(null, job.id)}>
-              <ConfirmButton confirm="Cancel this job? The worker will be told.">Cancel job</ConfirmButton>
+              <ConfirmButton confirm="Cancel this job? They will be told.">Cancel job</ConfirmButton>
             </form>
           )}
           {!open && (
             <form action={reopenJob.bind(null, job.id)}>
               <ConfirmButton
                 variant="secondary"
-                confirm={`Reopen this job? It starts again: the worker sends a new arrival photo from the site.${
+                confirm={`Reopen this job? It starts again: they send a new arrival photo from the site.${
                   job.require_customer_code ? " The job gets a new customer code: send it to the customer again." : ""
                 }`}
               >
@@ -132,7 +132,7 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
       <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-4">
           <Card className="space-y-3">
-            <Detail label="Worker">
+            <Detail label={settings.member}>
               {job.worker_name ?? "Unassigned"}
               {worker && (
                 <span className="ml-2 align-middle">
@@ -403,7 +403,7 @@ function CustomerCode({
   const status = job.code_confirmed_at ? (
     <Badge tone="green">Given by the customer · {formatDateTime(job.code_confirmed_at, tz)}</Badge>
   ) : skipped ? (
-    <Badge tone="amber">Skipped by the worker</Badge>
+    <Badge tone="amber">Skipped</Badge>
   ) : job.code_attempts >= CODE_MAX_ATTEMPTS ? (
     <Badge tone="red">{job.code_attempts} wrong codes tried: locked</Badge>
   ) : job.code_attempts > 0 ? (
@@ -440,7 +440,7 @@ function CustomerCode({
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
       <div className="mt-0.5 text-sm text-slate-800">{children}</div>
     </div>
   );

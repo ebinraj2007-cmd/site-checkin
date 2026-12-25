@@ -88,7 +88,7 @@ async function createJob(
   for (const step of opts.check ?? []) await manager.getByRole("checkbox", { name: new RegExp(`^${step}`) }).check();
   for (const step of opts.uncheck ?? []) await manager.getByRole("checkbox", { name: new RegExp(`^${step}`) }).uncheck();
   if (opts.customerPhone) await manager.getByLabel("Customer phone").fill(opts.customerPhone);
-  await manager.getByRole("button", { name: "Create job & notify worker" }).click();
+  await manager.getByRole("button", { name: "Create job", exact: true }).click();
   await expect(manager).toHaveURL(/created=1/);
   return manager.url().match(/jobs\/([0-9a-f-]{36})/)![1];
 }
@@ -237,9 +237,9 @@ test("manager creates a job with every proof step", async () => {
   }
   await manager.getByLabel("Customer name").fill("Ali Hassan");
   await manager.getByLabel("Customer phone").fill("055 333 4444");
-  await manager.getByLabel("Instructions for the worker").fill("Gate code 4321. Bring a spare filter.");
+  await manager.getByLabel("Instructions").fill("Gate code 4321. Bring a spare filter.");
   await shot(manager, "03-new-job");
-  await manager.getByRole("button", { name: "Create job & notify worker" }).click();
+  await manager.getByRole("button", { name: "Create job", exact: true }).click();
 
   await expect(manager).toHaveURL(/\/m\/jobs\/[0-9a-f-]{36}\?created=1$/);
   jobId = manager.url().match(/jobs\/([0-9a-f-]{36})/)![1];
@@ -430,7 +430,7 @@ test("an on-site job stays with its worker, and reopening starts a new visit", a
   await manager.getByLabel("Paste a Google Maps link or coordinates").fill(`${SITE.latitude}, ${SITE.longitude}`);
   // New jobs ask for a leaving photo, so they get a real time on site.
   await expect(manager.getByRole("checkbox", { name: /^Leaving photo/ })).toBeChecked();
-  await manager.getByRole("button", { name: "Create job & notify worker" }).click();
+  await manager.getByRole("button", { name: "Create job", exact: true }).click();
   await expect(manager).toHaveURL(/created=1/);
   const id = manager.url().match(/jobs\/([0-9a-f-]{36})/)![1];
 
@@ -488,7 +488,7 @@ test("access rules and push subscriptions", async ({ browser }) => {
   await manager.getByLabel("Job title").fill("Office visit");
   await manager.getByLabel("Worker", { exact: true }).selectOption({ label: "Maya Manager (manager)" });
   await manager.getByLabel("Paste a Google Maps link or coordinates").fill("https://www.google.com/maps/@25.21,55.28,15z");
-  await manager.getByRole("button", { name: "Create job & notify worker" }).click();
+  await manager.getByRole("button", { name: "Create job", exact: true }).click();
   await expect(manager).toHaveURL(/created=1/);
   const otherJob = manager.url().match(/jobs\/([0-9a-f-]{36})/)![1];
   const res = await worker.goto(`/w/jobs/${otherJob}`);
