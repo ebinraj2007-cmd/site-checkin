@@ -28,7 +28,7 @@ import {
 } from "@/lib/jobs";
 import { customerCodeMessage, jobMessage } from "@/lib/messages";
 import { displayPhone, telLink, whatsappLink } from "@/lib/phone";
-import { getSettings } from "@/lib/settings";
+import { getSettings, passkeysRequired } from "@/lib/settings";
 import { formatDateTime, formatDuration, formatTime } from "@/lib/time";
 import { getUserRow } from "@/lib/users";
 import { cancelJob, reopenJob } from "../../actions";
@@ -44,13 +44,14 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
   const search = await props.searchParams;
   const job = await getJob(id);
   if (!job) notFound();
-  const [photos, allSkips, settings, worker, baseUrl, overlaps] = await Promise.all([
+  const [photos, allSkips, settings, worker, baseUrl, overlaps, needPasskey] = await Promise.all([
     getJobPhotos(job.id),
     getJobSkips(job.id),
     getSettings(),
     job.assigned_to ? getUserRow(job.assigned_to) : null,
     appUrl(),
     overlappingVisits(job.id),
+    passkeysRequired(),
   ]);
   const tz = settings.timezone;
   const now = new Date();
@@ -63,8 +64,11 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
   const work = visit.filter((p) => p.kind === "work");
   const workToReview = work.filter((p) => p.review === "pending").length;
   const open = job.status === "assigned" || job.status === "arrived";
+  // The job's own login PIN, when it would work: open job, worker account, PINs allowed.
+  const loginPin =
+    open && worker?.active && worker.role === "worker" && !(needPasskey && worker.passkeys > 0) ? job.login_pin : null;
   const whatsapp = job.worker_phone
-    ? whatsappLink(job.worker_phone, jobMessage(job, baseUrl, tz, job.worker_name))
+    ? whatsappLink(job.worker_phone, jobMessage(job, baseUrl, tz, job.worker_name, loginPin ? { phone: job.worker_phone } : null))
     : null;
   const mapPhotos: MapPhoto[] = photos
     .filter((p) => p.lat !== null && p.lng !== null)
@@ -147,6 +151,14 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
                   Call {displayPhone(job.worker_phone)}
                 </a>
               </div>
+            )}
+            {loginPin && (
+              <Detail label="Login PIN for this job">
+                <span className="font-mono text-lg font-bold tracking-widest">{loginPin}</span>
+                <span className="block text-sm text-slate-500">
+                  Included in the WhatsApp message. Works with their mobile number until the job is finished or cancelled.
+                </span>
+              </Detail>
             )}
             <Detail label="When">{job.scheduled_at ? formatDateTime(job.scheduled_at, tz, now) : "No time set"}</Detail>
             <Detail label="Where">

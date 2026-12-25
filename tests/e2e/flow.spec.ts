@@ -99,6 +99,7 @@ let managerCtx: BrowserContext;
 let worker: Page;
 let workerCtx: BrowserContext;
 let jobId = "";
+let jobPin = "";
 
 async function openAddForm() {
   await manager.getByText("Or add someone yourself").click();
@@ -249,7 +250,23 @@ test("manager creates a job with every proof step", async () => {
   expect(text).toContain(`*${JOB_TITLE}*`);
   expect(text).toContain(`/w/jobs/${jobId}`);
   expect(text).toContain("Customer: Ali Hassan, +971 55 333 4444");
+  // The job's own login PIN is saved on the page and goes with the message.
+  jobPin = text.match(/Phone: \+971 50 222 2222\nPIN: (\d{6})$/)![1];
+  await expect(manager.getByText(jobPin, { exact: true })).toBeVisible();
+  await shot(manager, "03b-job-pin");
   await expect(manager.getByText("Waiting for the arrival photo.")).toBeVisible();
+});
+
+test("the PIN sent with a job logs its worker in, straight to that job", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US", timezoneId: "Asia/Dubai" });
+  const page = await ctx.newPage();
+  await page.goto("/login");
+  await page.getByLabel("Phone number").fill("0502222222");
+  await page.getByLabel("PIN").fill(jobPin);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/w/jobs/${jobId}$`));
+  expect(await page.content()).not.toContain(jobPin); // never sent to the worker's browser
+  await ctx.close();
 });
 
 test("worker logs in and sees the job", async () => {

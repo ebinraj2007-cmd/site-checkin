@@ -14,9 +14,17 @@ type JobForMessage = {
   customer_name: string;
   customer_phone: string;
   instructions: string;
+  login_pin?: string | null;
 };
 
-export function jobMessage(job: JobForMessage, baseUrl: string, tz: string, workerName?: string | null): string {
+// `login`: the worker's number, when the job's own PIN should go in the message.
+export function jobMessage(
+  job: JobForMessage,
+  baseUrl: string,
+  tz: string,
+  workerName?: string | null,
+  login?: { phone: string } | null,
+): string {
   const lines = [
     workerName ? `Hi ${workerName.split(" ")[0]}, you have a new job.` : "New job.",
     "",
@@ -30,6 +38,9 @@ export function jobMessage(job: JobForMessage, baseUrl: string, tz: string, work
   }
   if (job.instructions) lines.push("", job.instructions);
   lines.push("", "When you reach the site, open the job and send your arrival photo:", `${baseUrl}/w/jobs/${job.id}`);
+  if (login && job.login_pin) {
+    lines.push("", "Your login for this job:", `Phone: ${displayPhone(login.phone)}`, `PIN: ${job.login_pin}`);
+  }
   return lines.join("\n");
 }
 

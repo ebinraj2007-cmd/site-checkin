@@ -20,6 +20,9 @@ No app store: workers open a link and add it to their home screen.
 - **Customer code:** the job gets a 4-digit code that you send to the customer (one tap on
   WhatsApp). The customer gives it to the worker when the work is done; the worker never
   sees it otherwise, so a correct code shows they were really there.
+- Each job gets its own login PIN, saved on the job page and included in the WhatsApp message.
+  It works with the worker's number, next to their own PIN, until the job is finished or
+  cancelled. Managers can't log in with a job PIN.
 - The worker gets a phone notification. Workers who haven't turned notifications on get a
   **Send job on WhatsApp** button with the job, directions and link filled in.
 - **Today** shows late jobs (not checked in 15 minutes after the start time), who is on site

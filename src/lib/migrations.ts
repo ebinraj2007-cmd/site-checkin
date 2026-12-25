@@ -283,4 +283,13 @@ BEGIN
 END $$;
 `,
   },
+  {
+    id: 6,
+    // A login PIN made for each job and sent with it on WhatsApp. It opens the assigned
+    // worker's account while the job is open (see checkLogin). Kept readable, like the
+    // customer code, so a manager can send it again.
+    sql: `
+ALTER TABLE jobs ADD COLUMN login_pin text;
+`,
+  },
 ];

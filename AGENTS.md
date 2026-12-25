@@ -46,6 +46,10 @@ deploy steps.
   sessions of workers who have a passkey.
 - The customer code (`jobs.customer_code`) never goes to the worker's browser: the worker
   page passes explicit props to `JobSteps`, never the job row.
+- Every job has its own `login_pin`, sent with it on WhatsApp. It logs in the assigned worker
+  (never a manager) while the job is open; see `jobForPin` in `src/lib/auth.ts`. Like the
+  customer code it never goes to the worker's browser. Reassigning or reopening makes a new
+  one; resetting the worker's PIN clears them.
 - Request bodies are read with `readBody` (a byte limit that also holds for chunked
   uploads), images checked with `imageInfo`, and files stored with `putFile`, which throws
   `StorageError` (answer 507) when storage is full or refuses the file.

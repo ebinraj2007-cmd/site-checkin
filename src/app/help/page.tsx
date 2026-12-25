@@ -45,6 +45,8 @@ export default async function HelpPage() {
               Tap <b>+ New job</b>. Give it a title, pick the {member}, set the time, and search the address (drag the pin
               if it&apos;s off). Tick what they must send: the boxes start with the answers you gave when you set up. Save,
               and they get a phone notification. If they haven&apos;t turned alerts on, you get a WhatsApp button instead.
+              Every job also gets its own login PIN. It&apos;s saved on the job page and goes in the WhatsApp message, and it
+              stops working when the job is finished or cancelled.
             </Step>
             <Step title="Watch the day on Today">
               Late jobs (no check-in 15 minutes after the start), who is on site now, and the latest check-ins. You get a
