@@ -16,5 +16,6 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if (!result.ok) return { error: result.error };
   await startSession(result.user.id);
   await trustDevice(result.user.id);
+  if (result.jobId) redirect(`/w/jobs/${result.jobId}`);
   redirect(result.user.role === "manager" ? "/m" : "/w");
 }

@@ -38,6 +38,7 @@ export function JobForm({
   timezone,
   submitLabel,
   workerLocked,
+  memberLabel = "Worker",
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   workers: WorkerOption[];
@@ -46,6 +47,7 @@ export function JobForm({
   timezone: string;
   submitLabel: string;
   workerLocked?: string;
+  memberLabel?: string; // what the company calls one person on the team
 }) {
   const [state, onSubmit, pending] = useFormAction(action, null);
   const [radius, setRadius] = useState(defaults.radius);
@@ -69,7 +71,7 @@ export function JobForm({
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Worker"
+            label={memberLabel}
             htmlFor="assigned_to"
             hint={
               workerLocked ??
@@ -122,7 +124,7 @@ export function JobForm({
         <Field
           label="Check-in distance"
           htmlFor="radius"
-          hint="How close to the pin the worker must be to send the arrival and leaving photos."
+          hint="How close to the pin they must be to send the arrival and leaving photos."
         >
           <select
             id="radius"
@@ -141,14 +143,14 @@ export function JobForm({
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-base font-bold">What the worker must send</h2>
+        <h2 className="text-base font-bold">What the {memberLabel.toLowerCase()} must send</h2>
         <div className="space-y-2">
           <Check name="" checked disabled label="Arrival photo" detail="Taken with the camera at the site, stamped with time and GPS." />
           <Check name="require_selfie" defaultChecked={defaults.requireSelfie} label="Selfie" detail="A quick front-camera selfie with the arrival and leaving photos, so you see who was there." />
           <Check name="require_work_photos" defaultChecked={defaults.requireWorkPhotos} label="Work photos" detail="Before/after or finished-work photos." />
           <Check name="require_notes" defaultChecked={defaults.requireNotes} label="Notes" detail="A short report of what was done." />
-          <Check name="require_customer_code" defaultChecked={defaults.requireCustomerCode} label="Customer code" detail="You send the customer a 4-digit code; they give it to the worker when the work is done. Shows the worker was really there." />
-          <Check name="require_signature" defaultChecked={defaults.requireSignature} label="Customer signature" detail="The customer signs on the worker's screen." />
+          <Check name="require_customer_code" defaultChecked={defaults.requireCustomerCode} label="Customer code" detail="You send the customer a 4-digit code; they give it back when the work is done. Shows someone was really there." />
+          <Check name="require_signature" defaultChecked={defaults.requireSignature} label="Customer signature" detail="The customer signs on the phone screen." />
           <Check name="require_leave_photo" defaultChecked={defaults.requireLeavePhoto} label="Leaving photo" detail="Taken at the site when leaving. Without it, the job has no time on site." />
         </div>
       </Card>
@@ -163,7 +165,7 @@ export function JobForm({
             <input id="customer_phone" name="customer_phone" type="tel" maxLength={30} defaultValue={defaults.customerPhone} className={inputClass} />
           </Field>
         </div>
-        <Field label="Instructions for the worker" htmlFor="instructions">
+        <Field label="Instructions" htmlFor="instructions">
           <textarea
             id="instructions"
             name="instructions"

@@ -15,7 +15,6 @@ export async function setupAction(_prev: SetupState, form: FormData): Promise<Se
   if (setupCode() && !setupCodeMatches(String(form.get("setupCode") ?? ""))) {
     return { error: "That setup code is wrong." };
   }
-  const company = String(form.get("company") ?? "").trim().slice(0, 80);
   const name = String(form.get("name") ?? "").trim().slice(0, 80);
   const countryCode = String(form.get("countryCode") ?? "").replace(/\D/g, "").slice(0, 4);
   const pin = String(form.get("pin") ?? "");
@@ -23,7 +22,7 @@ export async function setupAction(_prev: SetupState, form: FormData): Promise<Se
   const timezone = validTimezone(String(form.get("timezone") ?? "")) ?? "UTC";
   const phone = normalizePhone(String(form.get("phone") ?? ""), countryCode);
 
-  if (!company || !name) return { error: "Enter your company name and your name." };
+  if (!name) return { error: "Enter your name." };
   if (!countryCode) return { error: "Enter your country code, e.g. 971 for the UAE or 91 for India." };
   if (!phone) return { error: "That mobile number doesn't look right. Check the country code and the number." };
   if (!isValidPin(pin)) return { error: "The PIN must be 6 to 8 digits." };
@@ -34,7 +33,7 @@ export async function setupAction(_prev: SetupState, form: FormData): Promise<Se
     await q.exec("LOCK TABLE users IN EXCLUSIVE MODE");
     if ((await q.query("SELECT 1 FROM users LIMIT 1")).length) return null;
     const settings: [string, string][] = [
-      ["company_name", company],
+      ["onboarded", "0"], // the company questions come next, on /m/welcome
       ["country_code", countryCode],
       ["timezone", timezone],
     ];
@@ -53,5 +52,5 @@ export async function setupAction(_prev: SetupState, form: FormData): Promise<Se
   if (!userId) redirect("/login"); // someone finished setup first
   await startSession(userId);
   await trustDevice(userId);
-  redirect("/m");
+  redirect("/m/welcome");
 }

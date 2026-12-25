@@ -14,9 +14,17 @@ type JobForMessage = {
   customer_name: string;
   customer_phone: string;
   instructions: string;
+  login_pin?: string | null;
 };
 
-export function jobMessage(job: JobForMessage, baseUrl: string, tz: string, workerName?: string | null): string {
+// `login`: the worker's number, when the job's own PIN should go in the message.
+export function jobMessage(
+  job: JobForMessage,
+  baseUrl: string,
+  tz: string,
+  workerName?: string | null,
+  login?: { phone: string } | null,
+): string {
   const lines = [
     workerName ? `Hi ${workerName.split(" ")[0]}, you have a new job.` : "New job.",
     "",
@@ -30,6 +38,9 @@ export function jobMessage(job: JobForMessage, baseUrl: string, tz: string, work
   }
   if (job.instructions) lines.push("", job.instructions);
   lines.push("", "When you reach the site, open the job and send your arrival photo:", `${baseUrl}/w/jobs/${job.id}`);
+  if (login && job.login_pin) {
+    lines.push("", "Your login for this job:", `Phone: ${displayPhone(login.phone)}`, `PIN: ${job.login_pin}`);
+  }
   return lines.join("\n");
 }
 
@@ -48,6 +59,19 @@ export function inviteMessage(opts: {
     `PIN: ${opts.pin}`,
     "",
     "Add it to your home screen and tap “Turn on job alerts” so new jobs reach you.",
+  ].join("\n");
+}
+
+// An invite link, sent by a manager on WhatsApp. The person opens it and makes their own login.
+export function joinMessage(opts: { name: string | null; company: string; link: string; role: "manager" | "worker" }): string {
+  const hi = opts.name ? `Hi ${opts.name.split(" ")[0]}, you're` : "You're";
+  return [
+    `${hi} invited to ${opts.company} on Site Check-in${opts.role === "manager" ? " as a manager" : ""}.`,
+    "",
+    "Open this link on your phone and choose your PIN:",
+    opts.link,
+    "",
+    "Then add it to your home screen and tap “Turn on job alerts”.",
   ].join("\n");
 }
 

@@ -17,13 +17,21 @@ export default async function ManagerLayout({ children }: LayoutProps<"/m">) {
           <Link href="/m" className="min-w-0 truncate text-base font-bold tracking-tight text-slate-900">
             {settings.companyName}
           </Link>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <span className="hidden text-sm text-slate-500 md:inline">{me.name}</span>
-            <LogoutButton />
-            <LinkButton href="/m/jobs/new">+ New job</LinkButton>
+            {/* On a phone there's no room for these: Settings has them too. */}
+            <div className={`items-center gap-1.5 ${settings.onboarded ? "hidden sm:flex" : "flex"}`}>
+              {settings.onboarded && (
+                <Link href="/help" className="px-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
+                  Guide
+                </Link>
+              )}
+              <LogoutButton />
+            </div>
+            {settings.onboarded && <LinkButton href="/m/jobs/new">+ New job</LinkButton>}
           </div>
         </div>
-        <ManagerNav reviewCount={toReview} />
+        {settings.onboarded ? <ManagerNav reviewCount={toReview} /> : <div className="h-2" />}
       </header>
       <main className="mx-auto max-w-5xl px-4 py-5">
         <FlashProvider>{children}</FlashProvider>

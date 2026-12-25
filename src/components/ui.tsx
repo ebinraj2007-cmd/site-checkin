@@ -4,12 +4,12 @@ import { statusLabel, type JobStatus } from "@/lib/job-rules";
 
 // Small shared building blocks. Server-safe: no hooks, no browser APIs.
 
-type Variant = "primary" | "secondary" | "danger" | "whatsapp" | "ghost";
+type Variant = "primary" | "secondary" | "danger" | "whatsapp" | "ghost" | "dark";
 type Size = "md" | "lg";
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra = ""): string {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition " +
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition " +
     "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 " +
     "disabled:cursor-not-allowed disabled:opacity-50";
   const sizes: Record<Size, string> = {
@@ -22,6 +22,7 @@ export function buttonClass(variant: Variant = "primary", size: Size = "md", ext
     danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50",
     whatsapp: "bg-[#25D366] text-[#063b1f] hover:bg-[#1fbd5a]",
     ghost: "text-slate-600 hover:bg-slate-200/60",
+    dark: "border border-white/40 bg-white/15 text-white hover:bg-white/25", // on the camera screen
   };
   return `${base} ${sizes[size]} ${variants[variant]} ${extra}`;
 }
@@ -57,7 +58,11 @@ export function LinkButton({
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</div>;
+  // A caller's own padding (p-0, p-3.5) replaces the default instead of losing to it.
+  const padding = /(^|\s)p-\d/.test(className) ? "" : "p-4";
+  return (
+    <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${padding} ${className}`}>{children}</div>
+  );
 }
 
 export function PageTitle({

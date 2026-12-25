@@ -17,6 +17,9 @@ export default async function WorkerLayout({ children }: LayoutProps<"/w">) {
             <p className="truncate text-base font-bold leading-tight">{settings.companyName}</p>
             <p className="truncate text-xs text-slate-500">{me.name}</p>
           </Link>
+          <Link href="/help" className="px-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
+            Help
+          </Link>
           {me.role === "manager" && (
             <Link href="/m" className={buttonClass("secondary")}>
               Manager

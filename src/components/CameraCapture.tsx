@@ -404,7 +404,7 @@ export function CameraCapture({
               type="button"
               disabled={uploading}
               onClick={retake}
-              className={buttonClass("secondary", "lg", "border-white/30 bg-white/10 text-white hover:bg-white/20")}
+              className={buttonClass("dark", "lg")}
             >
               Retake
             </button>

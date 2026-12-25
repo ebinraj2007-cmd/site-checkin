@@ -255,4 +255,41 @@ BEGIN
 END $$;
 `,
   },
+  {
+    id: 5,
+    // Invite links: a manager makes one for a role; whoever opens it chooses their own
+    // name, number and PIN. Only a hash of the token is kept.
+    sql: `
+CREATE TABLE invites (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash text NOT NULL UNIQUE,
+  role text NOT NULL CHECK (role IN ('manager', 'worker')),
+  name text,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  used_by uuid REFERENCES users(id) ON DELETE SET NULL
+);
+ALTER TABLE invites ENABLE ROW LEVEL SECURITY;
+DO $$
+DECLARE
+  r text;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+    CONTINUE WHEN NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r);
+    EXECUTE format('REVOKE ALL ON TABLE public.invites FROM %I', r);
+  END LOOP;
+END $$;
+`,
+  },
+  {
+    id: 6,
+    // A login PIN made for each job and sent with it on WhatsApp. It opens the assigned
+    // worker's account while the job is open (see checkLogin). Kept readable, like the
+    // customer code, so a manager can send it again.
+    sql: `
+ALTER TABLE jobs ADD COLUMN login_pin text;
+`,
+  },
 ];

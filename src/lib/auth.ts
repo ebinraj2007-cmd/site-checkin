@@ -193,7 +193,7 @@ export async function hasAnyUser(): Promise<boolean> {
 
 export type LoginUser = Pick<SessionUser, "id" | "name" | "phone" | "role">;
 type LoginRow = LoginUser & { pin_hash: string; failed_logins: number; has_passkey: boolean };
-export type LoginResult = { ok: true; user: LoginUser } | { ok: false; error: string; locked: boolean };
+export type LoginResult = { ok: true; user: LoginUser; jobId?: string } | { ok: false; error: string; locked: boolean };
 
 // A worker with a passkey typed the right PIN while the company requires fingerprint or
 // face login (see passkeys.ts).
@@ -269,6 +269,21 @@ function deviceCounter(device: string): Counter {
 
 let dummyHash: Promise<string> | null = null;
 
+// The open job whose own PIN this is, if any. Each job gets a PIN that is sent with it on
+// WhatsApp; it works for the assigned worker until the job is finished or cancelled.
+// Managers never get in this way: a job's PIN must not open the whole company.
+async function jobForPin(user: LoginUser, pin: string): Promise<string | null> {
+  if (user.role !== "worker" || !isValidPin(pin)) return null;
+  const jobs = await query<{ id: string; login_pin: string }>(
+    `SELECT id, login_pin FROM jobs
+      WHERE assigned_to = $1 AND status IN ('assigned', 'arrived') AND login_pin IS NOT NULL
+      ORDER BY created_at DESC`,
+    [user.id],
+  );
+  const given = Buffer.from(tokenHash(pin));
+  return jobs.find((j) => timingSafeEqual(Buffer.from(tokenHash(j.login_pin)), given))?.id ?? null;
+}
+
 // Phone + PIN login with a lockout that holds under parallel requests: each attempt first
 // reserves one of MAX_FAILED_LOGINS tries in a single UPDATE, and only then runs the slow
 // PIN check, so a burst of guesses gets at most that many tries per lock window.
@@ -290,7 +305,9 @@ export async function checkLogin(phone: string, pin: string, device: string | nu
     await verifyPin(pin, await dummyHash);
     return { ok: false, error: WRONG_LOGIN, locked: await counter.lock() };
   }
-  if (!(await verifyPin(pin, row.pin_hash))) {
+  const ownPin = await verifyPin(pin, row.pin_hash);
+  const jobId = ownPin ? null : await jobForPin(row, pin);
+  if (!ownPin && !jobId) {
     const locked = row.failed_logins >= MAX_FAILED_LOGINS;
     if (locked) await counter.lock();
     return { ok: false, error: WRONG_LOGIN, locked };
@@ -299,5 +316,9 @@ export async function checkLogin(phone: string, pin: string, device: string | nu
   if (row.role === "worker" && row.has_passkey && (await passkeysRequired())) {
     return { ok: false, error: USE_PASSKEY, locked: false };
   }
-  return { ok: true, user: { id: row.id, name: row.name, phone: row.phone, role: row.role } };
+  return {
+    ok: true,
+    user: { id: row.id, name: row.name, phone: row.phone, role: row.role },
+    ...(jobId ? { jobId } : {}),
+  };
 }

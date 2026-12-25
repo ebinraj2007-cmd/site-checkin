@@ -27,6 +27,7 @@ export type Job = {
   require_customer_code: boolean;
   // Never sent to the worker's phone: the customer gives it to them at the site.
   customer_code: string | null;
+  login_pin: string | null; // logs the assigned worker in while the job is open; managers only
   code_confirmed_at: Date | null;
   code_attempts: number;
   pin_from_photo: boolean; // the manager moved the pin to where a check-in photo was taken

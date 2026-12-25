@@ -49,7 +49,7 @@ export default async function MyJobs() {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">{title}</h2>
+      <h2 className="text-sm font-bold text-slate-600">{title}</h2>
       {children}
     </section>
   );

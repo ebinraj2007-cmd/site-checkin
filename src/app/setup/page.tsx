@@ -5,7 +5,7 @@ import { hasAnyUser } from "@/lib/auth";
 import { setupCode } from "@/lib/setup-code";
 import { SetupForm } from "./SetupForm";
 
-export const metadata: Metadata = { title: "Set up" };
+export const metadata: Metadata = { title: "Create account" };
 
 export default async function SetupPage() {
   await connection();
@@ -13,10 +13,10 @@ export default async function SetupPage() {
   return (
     <main className="mx-auto max-w-md px-4 py-10">
       <div className="mb-6">
-        <p className="text-sm font-semibold text-brand-700">First-time setup</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">Set up your check-in app</h1>
+        <p className="text-sm font-semibold text-brand-700">Step 1 of 2</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">Create your account</h1>
         <p className="mt-2 text-sm text-slate-600">
-          You&apos;ll be the manager. After this you can add your workers and send them jobs.
+          You&apos;ll be the manager. Next we&apos;ll ask a few questions about your company and set the app up to match.
         </p>
       </div>
       <SetupForm needsCode={!!setupCode()} />

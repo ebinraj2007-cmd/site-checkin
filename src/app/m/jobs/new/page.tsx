@@ -16,13 +16,13 @@ export default async function NewJobPage() {
   const onlyMe = workers.every((w) => w.id === me.id);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="New job" subtitle="The worker gets a notification, and must send a photo from the site when they arrive." />
+      <PageTitle title="New job" subtitle="They get a notification, and must send a photo from the site when they arrive." />
       {onlyMe && (
         <div className="mb-4">
           <Alert tone="amber">
-            You haven&apos;t added any workers yet.{" "}
+            You haven&apos;t added anyone to your team yet.{" "}
             <Link href="/m/workers" className="font-semibold underline">
-              Add workers
+              Invite your team
             </Link>{" "}
             first, or assign this job to yourself to try it out.
           </Alert>
@@ -33,7 +33,8 @@ export default async function NewJobPage() {
         workers={workers}
         fallbackCenter={lastSite}
         timezone={settings.timezone}
-        submitLabel="Create job & notify worker"
+        memberLabel={settings.member}
+        submitLabel="Create job"
         defaults={{
           title: "",
           assignedTo: "",
@@ -44,12 +45,8 @@ export default async function NewJobPage() {
           customerName: "",
           customerPhone: "",
           instructions: "",
-          requireLeavePhoto: true, // gives the job a verified time on site
-          requireWorkPhotos: false,
-          requireNotes: false,
-          requireSignature: false,
-          requireSelfie: false,
-          requireCustomerCode: false,
+          // The proof steps the company chose in the welcome questions (Settings).
+          ...settings.jobDefaults,
         }}
       />
     </div>

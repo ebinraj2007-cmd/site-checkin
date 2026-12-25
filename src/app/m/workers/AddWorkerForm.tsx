@@ -6,7 +6,7 @@ import { useFormAction } from "@/components/useFormAction";
 import { Field, inputClass } from "@/components/ui";
 import { createWorker } from "../actions";
 
-export function AddWorkerForm() {
+export function AddWorkerForm({ member }: { member: string }) {
   const [state, onSubmit, pending] = useFormAction(createWorker, null);
   return (
     <form onSubmit={onSubmit} key={state?.ok ? state.message : "form"} className="space-y-3">
@@ -22,12 +22,12 @@ export function AddWorkerForm() {
         </Field>
         <Field label="Role" htmlFor="role">
           <select id="role" name="role" defaultValue="worker" className={inputClass}>
-            <option value="worker">Worker (gets jobs)</option>
-            <option value="manager">Manager (can create jobs)</option>
+            <option value="worker">{member}: gets jobs and checks in</option>
+            <option value="manager">Manager: creates jobs and sees everything</option>
           </select>
         </Field>
       </div>
-      <SubmitButton pending={pending} pendingText="Adding…">Add worker</SubmitButton>
+      <SubmitButton pending={pending} pendingText="Adding…">Add {member.toLowerCase()}</SubmitButton>
       <ActionResult state={state} whatsappLabel="Send login on WhatsApp" />
     </form>
   );

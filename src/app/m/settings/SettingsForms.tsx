@@ -6,6 +6,7 @@ import { resaveSubscription } from "@/components/PushSetup";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useFormAction } from "@/components/useFormAction";
 import { Field, inputClass } from "@/components/ui";
+import { plural } from "@/lib/presets";
 import { changeMyPin, saveSecurity, saveSettingsAction } from "../actions";
 
 type Values = { companyName: string; countryCode: string; timezone: string; defaultRadius: number };
@@ -71,7 +72,7 @@ export function ChangePinForm() {
   );
 }
 
-export function SecurityForm({ requirePasskeys }: { requirePasskeys: boolean }) {
+export function SecurityForm({ requirePasskeys, member }: { requirePasskeys: boolean; member: string }) {
   const [state, onSubmit, pending] = useFormAction(saveSecurity, null);
   return (
     <form onSubmit={onSubmit} className="space-y-3">
@@ -83,10 +84,10 @@ export function SecurityForm({ requirePasskeys }: { requirePasskeys: boolean }) 
           className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700"
         />
         <span>
-          <span className="block text-sm font-semibold text-slate-800">Workers must log in with fingerprint or face</span>
+          <span className="block text-sm font-semibold text-slate-800">{plural(member)} must log in with fingerprint or face</span>
           <span className="block text-xs text-slate-500">
-            Stops PINs being shared so someone else checks in. Workers are asked to set it up on their phone; once they have,
-            their PIN no longer works. If a phone is lost, reset that worker&apos;s PIN.
+            Stops PINs being shared so someone else checks in. {plural(member)} are asked to set it up on their phone; once they have,
+            their PIN no longer works. If a phone is lost, reset that person&apos;s PIN.
           </span>
         </span>
       </label>

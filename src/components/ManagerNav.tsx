@@ -7,7 +7,7 @@ const TABS = [
   { href: "/m", label: "Today", exact: true },
   { href: "/m/jobs", label: "Jobs" },
   { href: "/m/review", label: "Review" },
-  { href: "/m/workers", label: "Workers" },
+  { href: "/m/workers", label: "Team" },
   { href: "/m/settings", label: "Settings" },
   { href: "/w", label: "My jobs" },
 ];

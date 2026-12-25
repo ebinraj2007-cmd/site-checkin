@@ -17,7 +17,8 @@ import {
 import { query, queryOne } from "@/lib/db";
 import { isValidLatLng } from "@/lib/geo";
 import { getJob, isUuid, newCustomerCode, newVisit, type Job } from "@/lib/jobs";
-import { inviteMessage } from "@/lib/messages";
+import { cancelInvite, createInvite, INVITE_DAYS } from "@/lib/invites";
+import { inviteMessage, joinMessage } from "@/lib/messages";
 import { normalizePhone, whatsappLink } from "@/lib/phone";
 import { removePasskeys } from "@/lib/passkeys";
 import { deleteAllSubscriptions, notifyUsers } from "@/lib/push";
@@ -30,6 +31,7 @@ export type FormState = {
   message?: string;
   whatsappUrl?: string;
   pin?: string;
+  link?: string; // an invite link to copy
 } | null;
 
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
@@ -119,8 +121,8 @@ export async function createJob(_prev: FormState, form: FormData): Promise<FormS
     `INSERT INTO jobs (title, address, site_lat, site_lng, radius_m, scheduled_at, assigned_to,
                        customer_name, customer_phone, instructions, require_leave_photo,
                        require_work_photos, require_notes, require_signature, created_by,
-                       require_selfie, require_customer_code, customer_code)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+                       require_selfie, require_customer_code, customer_code, login_pin)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
      RETURNING *`,
     [
       input.title,
@@ -141,6 +143,7 @@ export async function createJob(_prev: FormState, form: FormData): Promise<FormS
       input.requireSelfie,
       input.requireCustomerCode,
       input.requireCustomerCode ? newCustomerCode() : null,
+      randomPin(),
     ],
   );
   const { timezone } = await getSettings();
@@ -167,6 +170,7 @@ export async function updateJob(jobId: string, _prev: FormState, form: FormData)
             instructions = $11, require_leave_photo = $12, require_work_photos = $13,
             require_notes = $14, require_signature = $15, require_selfie = $16,
             require_customer_code = $17, customer_code = COALESCE(customer_code, $18),
+            login_pin = CASE WHEN assigned_to IS DISTINCT FROM $8::uuid OR login_pin IS NULL THEN $19 ELSE login_pin END,
             pin_from_photo = pin_from_photo AND site_lat = $4 AND site_lng = $5, updated_at = now()
       WHERE id = $1 AND status IN ('assigned', 'arrived')
         AND (arrived_at IS NULL OR assigned_to IS NOT DISTINCT FROM $8::uuid)
@@ -190,6 +194,7 @@ export async function updateJob(jobId: string, _prev: FormState, form: FormData)
       input.requireSelfie,
       input.requireCustomerCode,
       input.requireCustomerCode ? newCustomerCode() : null,
+      randomPin(),
     ],
   );
   if (!job) {
@@ -240,14 +245,14 @@ export async function cancelJob(jobId: string) {
 // Cancelled or done → a new visit: the worker checks in again with a new arrival photo,
 // so time on site never stretches across the time the job was closed. Photos from the
 // earlier visit stay on record; notes and the signature carry over. The job gets a new
-// customer code, which the manager sends to the customer again.
+// customer code, which the manager sends to the customer again, and a new login PIN.
 export async function reopenJob(jobId: string) {
   await requireManager();
   if (!isUuid(jobId)) return;
   const [job] = await query<Job>(
-    `UPDATE jobs SET status = 'assigned', ${newVisit("$2")}, updated_at = now()
+    `UPDATE jobs SET status = 'assigned', ${newVisit("$2")}, login_pin = $3, updated_at = now()
       WHERE id = $1 AND status IN ('cancelled', 'completed') RETURNING *`,
-    [jobId, newCustomerCode()],
+    [jobId, newCustomerCode(), randomPin()],
   );
   if (job?.assigned_to) {
     const { timezone } = await getSettings();
@@ -279,6 +284,30 @@ export async function createWorker(_prev: FormState, form: FormData): Promise<Fo
   revalidatePath("/m/workers");
   const message = inviteMessage({ name, company: settings.companyName, baseUrl: await appUrl(), phone, pin });
   return { ok: true, message: `${name} added. PIN: ${pin}`, pin, whatsappUrl: whatsappLink(phone, message) };
+}
+
+// An invite link for a role. Whoever opens it picks their own name, number and PIN.
+export async function createInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requireManager();
+  const settings = await getSettings();
+  const role = form.get("role") === "manager" ? "manager" : "worker";
+  const name = text(form, "name", 80) || null;
+  const token = await createInvite(role, name, me.id);
+  const link = `${await appUrl()}/join/${token}`;
+  revalidatePath("/m/workers");
+  const message = joinMessage({ name, company: settings.companyName, link, role });
+  return {
+    ok: true,
+    message: `Invite link ready${name ? ` for ${name}` : ""}. It works once, for ${INVITE_DAYS} days.`,
+    link,
+    whatsappUrl: `https://wa.me/?text=${encodeURIComponent(message)}`,
+  };
+}
+
+export async function cancelInviteAction(inviteId: string) {
+  await requireManager();
+  if (isUuid(inviteId)) await cancelInvite(inviteId);
+  revalidatePath("/m/workers");
 }
 
 export async function updateWorker(userId: string, _prev: FormState, form: FormData): Promise<FormState> {
@@ -318,6 +347,8 @@ export async function resetPin(userId: string, _prev: FormState, form: FormData)
     [userId, await hashPin(pin)],
   );
   if (!user) return { error: "Worker not found." };
+  // PINs sent with open jobs may be on the lost phone too.
+  await query("UPDATE jobs SET login_pin = NULL WHERE assigned_to = $1", [userId]);
   await cutOff(userId); // a lost phone stays logged out, gets no more job alerts, and its passkey is gone
   const message = inviteMessage({
     name: user.name,

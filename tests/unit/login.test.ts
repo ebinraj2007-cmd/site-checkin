@@ -96,3 +96,33 @@ describe("checkLogin", () => {
     await unlock();
   }, 30_000);
 });
+
+describe("a job's own login PIN", () => {
+  const JOB_PIN = "864209";
+  async function addJob(phone: string, status: string) {
+    const [job] = await query<{ id: string }>(
+      `INSERT INTO jobs (title, site_lat, site_lng, radius_m, assigned_to, status, login_pin)
+       SELECT 'Job', 25.2, 55.3, 150, id, $2, $3 FROM users WHERE phone = $1 RETURNING id`,
+      [phone, status, JOB_PIN],
+    );
+    return job.id;
+  }
+
+  it("logs the assigned worker in while the job is open, next to their own PIN", async () => {
+    const id = await addJob(OTHER_PHONE, "assigned");
+    expect(await checkLogin(OTHER_PHONE, JOB_PIN)).toMatchObject({ ok: true, jobId: id, user: { phone: OTHER_PHONE } });
+    expect((await checkLogin(OTHER_PHONE, PIN)).ok).toBe(true);
+    for (const status of ["completed", "cancelled"]) {
+      await query("UPDATE jobs SET status = $2 WHERE id = $1", [id, status]);
+      expect((await checkLogin(OTHER_PHONE, JOB_PIN)).ok).toBe(false);
+    }
+    await unlock();
+  }, 30_000);
+
+  it("never opens a manager's account or someone else's", async () => {
+    await addJob(PHONE, "assigned");
+    expect((await checkLogin(PHONE, JOB_PIN)).ok).toBe(false);
+    expect((await checkLogin(OTHER_PHONE, JOB_PIN)).ok).toBe(false);
+    await unlock();
+  }, 30_000);
+});

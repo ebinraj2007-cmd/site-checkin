@@ -1,15 +1,16 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { plural } from "@/lib/presets";
 import { inputClass } from "./ui";
 
-export function WorkerFilter({ workers }: { workers: { id: string; name: string }[] }) {
+export function WorkerFilter({ workers, member }: { workers: { id: string; name: string }[]; member: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   return (
     <select
-      aria-label="Filter by worker"
+      aria-label={`Filter by ${member.toLowerCase()}`}
       value={params.get("worker") ?? ""}
       onChange={(e) => {
         const next = new URLSearchParams(params);
@@ -19,7 +20,7 @@ export function WorkerFilter({ workers }: { workers: { id: string; name: string 
       }}
       className={`${inputClass} w-auto py-2 text-sm`}
     >
-      <option value="">All workers</option>
+      <option value="">All {plural(member).toLowerCase()}</option>
       {workers.map((w) => (
         <option key={w.id} value={w.id}>
           {w.name}
