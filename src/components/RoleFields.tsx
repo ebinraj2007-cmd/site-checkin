@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ABOUT_MAX, listedJobs, toggleJob, tradeFor, TRADES, withoutJobs } from "@/lib/trades";
+import { ABOUT_MAX, listedJobs, toggleJob, tradeById, tradeFor, TRADES, withoutJobs } from "@/lib/trades";
 import { Chip, Field, inputClass } from "./ui";
 
 // What someone does, in the company's own words. A known role offers a description and the
@@ -10,7 +10,10 @@ import { Chip, Field, inputClass } from "./ui";
 export function RoleFields({ prefix = "", jobTitle = "", about = "" }: { prefix?: string; jobTitle?: string; about?: string }) {
   const [role, setRole] = useState(jobTitle);
   const [text, setText] = useState(about);
+  const [system, setSystem] = useState(""); // a related trade whose jobs are showing
   const trade = tradeFor(role);
+  const group = trade?.related ? [trade, ...trade.related.map((id) => tradeById(id)!)] : [];
+  const shown = group.find((t) => t.id === system) ?? trade;
   const chosen = listedJobs(text);
   return (
     <>
@@ -45,7 +48,7 @@ export function RoleFields({ prefix = "", jobTitle = "", about = "" }: { prefix?
             className={`${inputClass} field-sizing-content`}
           />
         </Field>
-        {trade && (
+        {trade && shown && (
           <div className="appear space-y-2 rounded-xl bg-slate-50 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-slate-700">Jobs they do</p>
@@ -59,8 +62,26 @@ export function RoleFields({ prefix = "", jobTitle = "", about = "" }: { prefix?
                 </button>
               )}
             </div>
+            {group.length > 0 && (
+              <select
+                aria-label="Show the jobs for"
+                value={shown.id}
+                onChange={(e) => setSystem(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-semibold text-slate-700 sm:w-auto"
+              >
+                {group.map((t) => {
+                  const n = t.jobs.filter((j) => chosen.includes(j.title)).length;
+                  return (
+                    <option key={t.id} value={t.id}>
+                      {t.kind}
+                      {n ? ` (${n} chosen)` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
             <div className="flex flex-wrap gap-2">
-              {trade.jobs.map((j) => {
+              {shown.jobs.map((j) => {
                 const next = toggleJob(text, j.title);
                 return (
                   <Chip key={j.title} on={chosen.includes(j.title)} disabled={next.length > ABOUT_MAX} onClick={() => setText(next)}>

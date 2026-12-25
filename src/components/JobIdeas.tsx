@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { listedJobs, tradeById, TRADES, type Trade, type TradeJob } from "@/lib/trades";
+import { knownJobs, tradeById, TRADES, type Trade, type TradeJob } from "@/lib/trades";
 import { Chip } from "./ui";
 
 const FIRST = 6;
@@ -12,9 +12,10 @@ export function JobIdeas({ trade, about, current, onPick }: { trade?: Trade; abo
   const [picked, setPicked] = useState<{ id: string; from?: string } | null>(null); // for this person only
   const [all, setAll] = useState(false);
   const shown = picked && picked.from === trade?.id ? tradeById(picked.id) : trade;
-  const own = listedJobs(about);
-  const jobs = shown ? [...shown.jobs].sort((a, b) => Number(own.includes(b.title)) - Number(own.includes(a.title))) : [];
-  const few = all ? jobs : jobs.slice(0, Math.max(FIRST, jobs.filter((j) => own.includes(j.title)).length));
+  // Theirs can come from several systems: an ELV technician who also does gate barriers.
+  const own = shown === trade ? knownJobs(about) : [];
+  const jobs = [...own, ...(shown?.jobs ?? []).filter((j) => !own.includes(j))];
+  const few = all ? jobs : jobs.slice(0, Math.max(FIRST, own.length));
   return (
     <div className="space-y-2 rounded-xl bg-slate-50 p-3">
       <div className="flex items-center justify-between gap-2">

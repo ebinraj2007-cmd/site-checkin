@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ABOUT_MAX, checklist, listedJobs, toggleJob, tradeFor, TRADES } from "@/lib/trades";
+import { ABOUT_MAX, checklist, knownJobs, listedJobs, toggleJob, tradeById, tradeFor, TRADES } from "@/lib/trades";
 
 describe("trades", () => {
   it("recognises roles in the company's own words", () => {
     const id = (role: string) => tradeFor(role)?.id;
     expect(id("ELV")).toBe("elv");
-    expect(id("CCTV Installer")).toBe("elv");
+    expect(id("CCTV Installer")).toBe("cctv");
+    expect(id("ELV / CCTV technician")).toBe("elv");
+    expect(id("Access control & intercom")).toBe("access");
+    expect(id("Gate barriers")).toBe("gate");
+    expect(id("Lighting control")).toBe("lighting");
+    expect(id("KNX programmer")).toBe("lighting");
+    expect(id("Lighting electrician")).toBe("electrical");
+    expect(id("Audio video")).toBe("av");
+    expect(id("AV technician")).toBe("av");
     expect(id("IT technician")).toBe("it");
     expect(id("Senior A/C tech")).toBe("ac");
     expect(id("HVAC Technician")).toBe("ac");
@@ -30,6 +38,12 @@ describe("trades", () => {
       expect(listedJobs(all)).toEqual(t.jobs.map((j) => j.title));
       expect(all.length).toBeLessThanOrEqual(ABOUT_MAX);
     }
+  });
+  it("keeps job titles and links between trades unambiguous", () => {
+    const titles = TRADES.flatMap((t) => t.jobs.map((j) => j.title));
+    expect(new Set(titles).size).toBe(titles.length);
+    for (const id of TRADES.flatMap((t) => t.related ?? [])) expect(tradeById(id)).toBeDefined();
+    expect(knownJobs("Jobs: Gate barrier installation, Site survey, Juggling").map((j) => j.title)).toEqual(["Gate barrier installation", "Site survey"]);
   });
   it("adds and removes jobs without touching the rest of the description", () => {
     const one = toggleJob("Covers Sharjah.", "Site survey");

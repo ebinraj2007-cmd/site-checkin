@@ -269,7 +269,9 @@ test("a role brings its usual jobs, and a tapped job fills in the title and chec
   await manager.locator("#job-title").fill("ELV technician");
   await manager.getByRole("button", { name: "Write a description for me" }).click();
   await manager.getByRole("button", { name: "SIRA inspection visit" }).click();
-  await expect(manager.locator("#about")).toHaveValue(/structured cabling[^]*\nJobs: SIRA inspection visit$/);
+  await manager.getByLabel("Show the jobs for").selectOption("gate");
+  await manager.getByRole("button", { name: "Gate barrier installation" }).click();
+  await expect(manager.locator("#about")).toHaveValue(/structured cabling[^]*\nJobs: SIRA inspection visit, Gate barrier installation$/);
   await shot(manager, "20-role-jobs");
   await manager.getByRole("button", { name: "Add worker" }).click();
   await expect(manager.getByText("Nadia ELV added")).toBeVisible();
@@ -279,6 +281,7 @@ test("a role brings its usual jobs, and a tapped job fills in the title and chec
   await expect(manager.getByLabel("Kind of work")).toHaveValue("elv");
   // Her own job comes first, though it's the last in the list.
   await expect(manager.locator("button[aria-pressed]").first()).toHaveText("SIRA inspection visit");
+  await expect(manager.locator("button[aria-pressed]").nth(1)).toHaveText("Gate barrier installation");
   await manager.getByLabel("Job title").fill("Villa 9");
   await manager.getByRole("button", { name: "Site survey", exact: true }).click();
   await expect(manager.getByLabel("Job title")).toHaveValue("Site survey – Villa 9");
