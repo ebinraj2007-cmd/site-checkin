@@ -24,9 +24,6 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
             <input id="setupCode" name="setupCode" required autoComplete="off" className={inputClass} />
           </Field>
         )}
-        <Field label="Company name" htmlFor="company">
-          <input id="company" name="company" required maxLength={80} className={inputClass} placeholder="e.g. Cool Air Services" />
-        </Field>
         <Field label="Your name" htmlFor="name">
           <input id="name" name="name" required maxLength={80} autoComplete="name" className={inputClass} />
         </Field>
@@ -66,7 +63,7 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
         </p>
         {state?.error && <Alert tone="red">{state.error}</Alert>}
         <SubmitButton pending={pending} size="lg" pendingText="Setting up…">
-          Create my account
+          Create account
         </SubmitButton>
       </form>
     </Card>

@@ -17,7 +17,8 @@ import {
 import { query, queryOne } from "@/lib/db";
 import { isValidLatLng } from "@/lib/geo";
 import { getJob, isUuid, newCustomerCode, newVisit, type Job } from "@/lib/jobs";
-import { inviteMessage } from "@/lib/messages";
+import { cancelInvite, createInvite, INVITE_DAYS } from "@/lib/invites";
+import { inviteMessage, joinMessage } from "@/lib/messages";
 import { normalizePhone, whatsappLink } from "@/lib/phone";
 import { removePasskeys } from "@/lib/passkeys";
 import { deleteAllSubscriptions, notifyUsers } from "@/lib/push";
@@ -30,6 +31,7 @@ export type FormState = {
   message?: string;
   whatsappUrl?: string;
   pin?: string;
+  link?: string; // an invite link to copy
 } | null;
 
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
@@ -279,6 +281,30 @@ export async function createWorker(_prev: FormState, form: FormData): Promise<Fo
   revalidatePath("/m/workers");
   const message = inviteMessage({ name, company: settings.companyName, baseUrl: await appUrl(), phone, pin });
   return { ok: true, message: `${name} added. PIN: ${pin}`, pin, whatsappUrl: whatsappLink(phone, message) };
+}
+
+// An invite link for a role. Whoever opens it picks their own name, number and PIN.
+export async function createInviteAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requireManager();
+  const settings = await getSettings();
+  const role = form.get("role") === "manager" ? "manager" : "worker";
+  const name = text(form, "name", 80) || null;
+  const token = await createInvite(role, name, me.id);
+  const link = `${await appUrl()}/join/${token}`;
+  revalidatePath("/m/workers");
+  const message = joinMessage({ name, company: settings.companyName, link, role });
+  return {
+    ok: true,
+    message: `Invite link ready${name ? ` for ${name}` : ""}. It works once, for ${INVITE_DAYS} days.`,
+    link,
+    whatsappUrl: `https://wa.me/?text=${encodeURIComponent(message)}`,
+  };
+}
+
+export async function cancelInviteAction(inviteId: string) {
+  await requireManager();
+  if (isUuid(inviteId)) await cancelInvite(inviteId);
+  revalidatePath("/m/workers");
 }
 
 export async function updateWorker(userId: string, _prev: FormState, form: FormData): Promise<FormState> {

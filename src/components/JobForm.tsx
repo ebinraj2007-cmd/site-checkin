@@ -38,6 +38,7 @@ export function JobForm({
   timezone,
   submitLabel,
   workerLocked,
+  memberLabel = "Worker",
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   workers: WorkerOption[];
@@ -46,6 +47,7 @@ export function JobForm({
   timezone: string;
   submitLabel: string;
   workerLocked?: string;
+  memberLabel?: string; // what the company calls one person on the team
 }) {
   const [state, onSubmit, pending] = useFormAction(action, null);
   const [radius, setRadius] = useState(defaults.radius);
@@ -69,7 +71,7 @@ export function JobForm({
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
-            label="Worker"
+            label={memberLabel}
             htmlFor="assigned_to"
             hint={
               workerLocked ??

@@ -51,6 +51,19 @@ export function inviteMessage(opts: {
   ].join("\n");
 }
 
+// An invite link, sent by a manager on WhatsApp. The person opens it and makes their own login.
+export function joinMessage(opts: { name: string | null; company: string; link: string; role: "manager" | "worker" }): string {
+  const hi = opts.name ? `Hi ${opts.name.split(" ")[0]}, you're` : "You're";
+  return [
+    `${hi} invited to ${opts.company} on Site Check-in${opts.role === "manager" ? " as a manager" : ""}.`,
+    "",
+    "Open this link on your phone and choose your PIN:",
+    opts.link,
+    "",
+    "Then add it to your home screen and tap “Turn on job alerts”.",
+  ].join("\n");
+}
+
 // Sent by the manager to the customer. The customer gives the code to the worker in person
 // when the work is done, which shows the worker was really there; the worker never sees it.
 export function customerCodeMessage(

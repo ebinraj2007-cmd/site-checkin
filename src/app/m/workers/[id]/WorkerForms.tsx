@@ -21,8 +21,8 @@ export function EditWorkerForm({ worker, isMe }: { worker: Worker; isMe: boolean
         </Field>
         <Field label="Role" htmlFor="role">
           <select id="role" name="role" defaultValue={worker.role} disabled={isMe} className={inputClass}>
-            <option value="worker">Worker</option>
-            <option value="manager">Manager</option>
+            <option value="worker">Worker: gets jobs and checks in</option>
+            <option value="manager">Manager: creates jobs and sees everything</option>
           </select>
           {isMe && <input type="hidden" name="role" value="manager" />}
         </Field>

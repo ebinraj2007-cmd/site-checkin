@@ -19,6 +19,9 @@ export default async function ManagerLayout({ children }: LayoutProps<"/m">) {
           </Link>
           <div className="ml-auto flex items-center gap-1.5">
             <span className="hidden text-sm text-slate-500 md:inline">{me.name}</span>
+            <Link href="/help" className="px-2 text-sm font-semibold text-slate-600 hover:text-slate-900">
+              Guide
+            </Link>
             <LogoutButton />
             <LinkButton href="/m/jobs/new">+ New job</LinkButton>
           </div>

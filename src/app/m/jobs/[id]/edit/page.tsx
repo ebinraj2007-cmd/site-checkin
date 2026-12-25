@@ -30,6 +30,7 @@ export default async function EditJobPage(props: PageProps<"/m/jobs/[id]/edit">)
         workers={workers}
         fallbackCenter={null}
         timezone={settings.timezone}
+        memberLabel={settings.member}
         submitLabel="Save changes"
         workerLocked={
           job.arrived_at

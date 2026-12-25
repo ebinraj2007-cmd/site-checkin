@@ -100,6 +100,10 @@ let worker: Page;
 let workerCtx: BrowserContext;
 let jobId = "";
 
+async function openAddForm() {
+  await manager.getByText("Or add someone yourself").click();
+}
+
 test.beforeAll(async ({ browser }) => {
   managerCtx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US", timezoneId: "Asia/Dubai" });
   manager = await managerCtx.newPage();
@@ -118,10 +122,10 @@ test.afterAll(async () => {
   await workerCtx?.close();
 });
 
-test("manager sets up the company", async () => {
+test("manager creates an account and answers the company questions", async () => {
   await manager.goto("/");
   await expect(manager).toHaveURL(/\/setup$/);
-  await manager.getByLabel("Company name").fill("Cool Air Services");
+  await expect(manager.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await manager.getByLabel("Your name").fill("Maya Manager");
   await manager.getByLabel("Country code").fill("971");
   await manager.getByLabel("Your mobile number").fill("050 111 1111");
@@ -129,11 +133,26 @@ test("manager sets up the company", async () => {
   await manager.getByLabel("Repeat PIN").fill("482615");
   await expect(manager.getByText("Asia/Dubai")).toBeVisible();
   await manager.getByLabel("Setup code").fill("guess");
-  await manager.getByRole("button", { name: "Create my account" }).click();
+  await manager.getByRole("button", { name: "Create account" }).click();
   await expect(manager.getByText("That setup code is wrong.")).toBeVisible();
   await manager.getByLabel("Setup code").fill("e2e-setup-code");
   await shot(manager, "01-setup");
-  await manager.getByRole("button", { name: "Create my account" }).click();
+  await manager.getByRole("button", { name: "Create account" }).click();
+
+  // Step 2: the company questions. Picking a kind of work fills in its usual answers.
+  await expect(manager).toHaveURL(/\/m\/welcome$/);
+  await manager.goto("/m");
+  await expect(manager).toHaveURL(/\/m\/welcome$/); // Today waits until they're answered
+  await manager.getByLabel("Company name").fill("Cool Air Services");
+  await manager.getByLabel(/Maintenance and repair/).check();
+  await expect(manager.getByLabel("What do you call one person on your team?")).toHaveValue("Technician");
+  await expect(manager.getByRole("checkbox", { name: /^Customer signature/ })).toBeChecked();
+  await manager.getByLabel(/Something else/).check();
+  await expect(manager.getByLabel("What do you call one person on your team?")).toHaveValue("Worker");
+  await expect(manager.getByRole("checkbox", { name: /^Leaving photo/ })).toBeChecked();
+  await expect(manager.getByRole("checkbox", { name: /^Customer signature/ })).not.toBeChecked();
+  await shot(manager, "01b-welcome");
+  await manager.getByRole("button", { name: "Finish setup" }).click();
   await expect(manager).toHaveURL(/\/m$/);
   await expect(manager.getByText("Get started in 3 steps")).toBeVisible();
 
@@ -142,8 +161,49 @@ test("manager sets up the company", async () => {
   await expect(manager).toHaveURL(/\/m$/);
 });
 
+test("an invite link makes a login with the invite's role, once", async ({ browser }) => {
+  await manager.goto("/m/workers");
+  await manager.locator("#invite-role").selectOption("manager");
+  await manager.getByLabel("Their name").fill("Omar Lead");
+  await manager.getByRole("button", { name: "Create invite link" }).click();
+  await expect(manager.getByText("Invite link ready for Omar Lead")).toBeVisible();
+  const link = (await manager.locator("p.font-mono").innerText()).trim();
+  expect(link).toMatch(/\/join\/[\w-]{20,}$/);
+  const share = await manager.getByRole("link", { name: /Send on WhatsApp/ }).getAttribute("href");
+  expect(decodeURIComponent(share!)).toContain(link);
+  await manager.reload();
+  await expect(manager.getByText("Invites not used yet")).toBeVisible();
+
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], locale: "en-US", timezoneId: "Asia/Dubai" });
+  const page = await ctx.newPage();
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByText("You're joining as a manager")).toBeVisible();
+  await expect(page.getByLabel("Your name")).toHaveValue("Omar Lead");
+  await page.getByLabel("Your mobile number").fill("050 111 1111"); // Maya's number
+  await page.getByLabel("Choose a PIN").fill("918273");
+  await page.getByLabel("Repeat PIN").fill("918273");
+  await page.getByRole("button", { name: "Create my login" }).click();
+  await expect(page.getByText("This number already has a login")).toBeVisible();
+  await page.getByLabel("Your mobile number").fill("050 444 4444");
+  await page.getByRole("button", { name: "Create my login" }).click();
+  await expect(page).toHaveURL(/\/m$/);
+
+  // The link works once.
+  const again = await browser.newContext();
+  const page2 = await again.newPage();
+  await page2.goto(new URL(link).pathname);
+  await expect(page2.getByText("This invite link doesn't work")).toBeVisible();
+  await again.close();
+  await ctx.close();
+
+  await manager.reload();
+  await expect(manager.getByText("Invites not used yet")).toHaveCount(0);
+  await expect(manager.getByRole("link", { name: /Omar Lead/ })).toBeVisible();
+});
+
 test("manager adds a worker and gets a WhatsApp invite", async () => {
   await manager.goto("/m/workers");
+  await openAddForm();
   await manager.getByLabel("Name", { exact: true }).fill("Ravi Kumar");
   await manager.getByLabel("Mobile number").fill("050 222 2222");
   await manager.getByLabel("PIN", { exact: true }).fill("246810");
@@ -588,6 +648,7 @@ test("rejecting a leaving photo opens the job for a new one", async () => {
 
 test("one phone sending check-ins for two people waits for review", async ({ browser }) => {
   await manager.goto("/m/workers");
+  await openAddForm();
   await manager.getByLabel("Name", { exact: true }).fill("Sara Ali");
   await manager.getByLabel("Mobile number").fill("050 333 3333");
   await manager.getByLabel("PIN", { exact: true }).fill("135790");

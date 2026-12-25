@@ -28,6 +28,8 @@ export default async function LoginPage() {
         <LoginForm />
       </div>
       <p className="mt-6 text-center text-xs text-slate-500">
+        New to the team? Open the invite link your manager sent you to make your login.
+        <br />
         Forgot your PIN? Ask your manager to reset it.
         <br />
         Manager and can&apos;t get in?{" "}

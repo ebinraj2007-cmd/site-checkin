@@ -20,9 +20,9 @@ export default async function NewJobPage() {
       {onlyMe && (
         <div className="mb-4">
           <Alert tone="amber">
-            You haven&apos;t added any workers yet.{" "}
+            You haven&apos;t added anyone to your team yet.{" "}
             <Link href="/m/workers" className="font-semibold underline">
-              Add workers
+              Invite your team
             </Link>{" "}
             first, or assign this job to yourself to try it out.
           </Alert>
@@ -33,6 +33,7 @@ export default async function NewJobPage() {
         workers={workers}
         fallbackCenter={lastSite}
         timezone={settings.timezone}
+        memberLabel={settings.member}
         submitLabel="Create job & notify worker"
         defaults={{
           title: "",
@@ -44,12 +45,8 @@ export default async function NewJobPage() {
           customerName: "",
           customerPhone: "",
           instructions: "",
-          requireLeavePhoto: true, // gives the job a verified time on site
-          requireWorkPhotos: false,
-          requireNotes: false,
-          requireSignature: false,
-          requireSelfie: false,
-          requireCustomerCode: false,
+          // The proof steps the company chose in the welcome questions (Settings).
+          ...settings.jobDefaults,
         }}
       />
     </div>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { JobRow } from "@/components/JobRow";
 import { Alert, Badge, Card, Empty, LinkButton, PageTitle } from "@/components/ui";
 import { requireManager } from "@/lib/auth";
 import { formatDistance } from "@/lib/geo";
 import { countCompletedBetween, isLate, listJobs, recentCheckins } from "@/lib/jobs";
 import { reviewCount } from "@/lib/review";
+import { plural } from "@/lib/presets";
 import { getSettings } from "@/lib/settings";
 import { dayRange, formatDateTime, formatLongDate } from "@/lib/time";
 import { listUsers } from "@/lib/users";
@@ -14,7 +16,8 @@ export const metadata: Metadata = { title: "Today" };
 
 export default async function Dashboard() {
   const me = await requireManager();
-  const { timezone } = await getSettings();
+  const { timezone, onboarded, member } = await getSettings();
+  if (!onboarded) redirect("/m/welcome");
   const now = new Date();
   const [start, end] = dayRange(timezone, now);
   const [open, doneToday, checkins, users, toReview] = await Promise.all([
@@ -36,7 +39,7 @@ export default async function Dashboard() {
     <div className="space-y-6">
       <PageTitle title="Today" subtitle={formatLongDate(now, timezone)} />
 
-      {firstRun && <GettingStarted hasWorkers={workers.length > 0} />}
+      {firstRun && <GettingStarted hasWorkers={workers.length > 0} members={plural(member).toLowerCase()} />}
 
       {toReview > 0 && (
         <Alert tone="amber">
@@ -157,18 +160,18 @@ function Section({
   );
 }
 
-function GettingStarted({ hasWorkers }: { hasWorkers: boolean }) {
+function GettingStarted({ hasWorkers, members }: { hasWorkers: boolean; members: string }) {
   return (
     <Card className="border-brand-200 bg-brand-50">
       <h2 className="font-bold text-brand-900">Get started in 3 steps</h2>
       <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-brand-900">
         <li>
           <Link href="/m/workers" className="font-semibold underline">
-            Add your workers
-          </Link>{" "}
-          and send each one their login on WhatsApp. {hasWorkers && "✓"}
+            Invite your {members}
+          </Link>
+          : send each one an invite link on WhatsApp. They make their own login. {hasWorkers && "✓"}
         </li>
-        <li>Ask them to open the link, add it to the home screen and turn on job alerts.</li>
+        <li>They open the link on their phone, add it to the home screen and turn on job alerts.</li>
         <li>
           <Link href="/m/jobs/new" className="font-semibold underline">
             Create a job
@@ -176,8 +179,11 @@ function GettingStarted({ hasWorkers }: { hasWorkers: boolean }) {
           . They get a notification, and send a GPS-stamped photo when they arrive.
         </li>
       </ol>
-      <div className="mt-3">
-        <LinkButton href={hasWorkers ? "/m/jobs/new" : "/m/workers"}>{hasWorkers ? "Create a job" : "Add workers"}</LinkButton>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <LinkButton href={hasWorkers ? "/m/jobs/new" : "/m/workers"}>{hasWorkers ? "Create a job" : `Invite your ${members}`}</LinkButton>
+        <Link href="/help" className="text-sm font-semibold text-brand-800 underline">
+          Read the guide
+        </Link>
       </div>
     </Card>
   );
