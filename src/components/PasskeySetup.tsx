@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { passkeyError, platformPasskeys, registerPasskey } from "@/lib/webauthn-client";
+import { isIPhone, passkeyError, platformPasskeys, registerPasskey } from "@/lib/webauthn-client";
 import { FingerprintIcon } from "./PasskeyLogin";
 import { Alert, buttonClass } from "./ui";
+
+const LATER_KEY = "passkey-later";
 
 // Set up fingerprint / face login on this phone. `count`: passkeys this person already
 // has; `required`: the company asks for it. Compact (the worker's home screen) shows
@@ -12,13 +14,20 @@ import { Alert, buttonClass } from "./ui";
 export function PasskeySetup({ count, required, compact = false }: { count: number; required: boolean; compact?: boolean }) {
   const router = useRouter();
   const [available, setAvailable] = useState<boolean | null>(null);
+  const [hidden, setHidden] = useState(false); // "Not now" on this phone
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     platformPasskeys().then((yes) => {
-      if (!cancelled) setAvailable(yes);
+      if (cancelled) return;
+      try {
+        setHidden(localStorage.getItem(LATER_KEY) === "1");
+      } catch {
+        // storage is off: keep offering it
+      }
+      setAvailable(yes);
     });
     return () => {
       cancelled = true;
@@ -36,6 +45,15 @@ export function PasskeySetup({ count, required, compact = false }: { count: numb
       setMessage({ text: passkeyError(e), ok: false });
     } finally {
       setBusy(false);
+    }
+  }
+
+  function later() {
+    setHidden(true);
+    try {
+      localStorage.setItem(LATER_KEY, "1");
+    } catch {
+      // storage is off: it's hidden until the next visit
     }
   }
 
@@ -61,7 +79,7 @@ export function PasskeySetup({ count, required, compact = false }: { count: numb
 
   if (available === null) return null;
   if (compact && count > 0 && !message) return null;
-  if (compact && !available) return null;
+  if (compact && (!available || (hidden && !required))) return null;
 
   const result = message && <Alert tone={message.ok ? "green" : "red"}>{message.text}</Alert>;
   if (count > 0) {
@@ -95,9 +113,16 @@ export function PasskeySetup({ count, required, compact = false }: { count: numb
         <strong>{required ? "Your company asks you to log in with your fingerprint or face." : "Log in with your fingerprint or face."}</strong>{" "}
         It&apos;s quicker than your PIN, and nobody else can use it.
       </p>
-      <button type="button" onClick={setUp} disabled={busy} className={buttonClass("primary")}>
-        <FingerprintIcon /> {busy ? "Waiting for your phone…" : "Set up fingerprint login"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={setUp} disabled={busy} className={buttonClass("primary")}>
+          <FingerprintIcon /> {busy ? "Waiting for your phone…" : isIPhone() ? "Set up Face ID login" : "Set up fingerprint login"}
+        </button>
+        {compact && !required && (
+          <button type="button" onClick={later} disabled={busy} className={buttonClass("ghost")}>
+            Not now
+          </button>
+        )}
+      </div>
       {result}
     </div>
   );

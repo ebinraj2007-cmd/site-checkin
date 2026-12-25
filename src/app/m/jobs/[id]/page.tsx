@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { JobMap, type MapPhoto } from "@/components/JobMap";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { PhotoTile } from "@/components/PhotoTile";
 import { ReviewForm } from "@/components/ReviewForm";
 import { Alert, Badge, buttonClass, Card, LinkButton, StatusBadge, WhatsAppIcon } from "@/components/ui";
@@ -116,7 +117,8 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
         </div>
       </div>
 
-      {search.created && (
+      {open && <LiveRefresh seconds={15} />}
+      {search.created && job.status === "assigned" && (
         <Alert tone={worker?.devices ? "green" : "amber"}>
           {worker?.devices ? (
             <>Job created. {worker.name} gets a notification on their phone.</>
@@ -142,7 +144,7 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
             </Detail>
             {job.worker_phone && (
               <div className="flex flex-wrap gap-2">
-                {whatsapp && (
+                {open && whatsapp && (
                   <LinkButton href={whatsapp} external variant="whatsapp">
                     <WhatsAppIcon /> Send job on WhatsApp
                   </LinkButton>
@@ -423,10 +425,9 @@ function CustomerCode({
         {code}
       </p>
       <p className="text-sm text-slate-600">
-        Send it to the customer, not the worker. The customer gives it to the worker when the job is done, which shows the
-        worker was really there.
+        Send it to the customer only. They read it out when the job is done, which shows your team was really there.
       </p>
-      {job.customer_phone ? (
+      {job.code_confirmed_at || (job.status !== "assigned" && job.status !== "arrived") ? null : job.customer_phone ? (
         <LinkButton href={whatsappLink(job.customer_phone, message)} external variant="whatsapp">
           <WhatsAppIcon /> Send code to customer on WhatsApp
         </LinkButton>

@@ -92,7 +92,7 @@ export async function findFlags(e: Evidence): Promise<Flag[]> {
     }
   }
   if (e.ipCountry && e.companyCountries.length && !e.companyCountries.includes(e.ipCountry)) {
-    flags.push({ code: "ip_country", detail: `Sent over an internet connection from ${countryName(e.ipCountry)}.` });
+    flags.push({ code: "ip_country", detail: `Sent over an internet connection from ${countryName(e.ipCountry)}. Often just a VPN or a privacy setting on the phone; the GPS is what counts.` });
   }
   return flags;
 }

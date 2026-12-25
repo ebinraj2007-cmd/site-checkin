@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JobRow } from "@/components/JobRow";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { PasskeySetup } from "@/components/PasskeySetup";
 import { PushSetup } from "@/components/PushSetup";
 import { Empty } from "@/components/ui";
@@ -31,6 +32,7 @@ export default async function MyJobs() {
   );
   return (
     <div className="space-y-5">
+      <LiveRefresh seconds={30} />
       <PushSetup compact />
       <PasskeySetup compact count={passkeys.length} required={required && me.role === "worker"} />
       {onSite.length > 0 && <Group title="You're on site">{onSite.map(row)}</Group>}

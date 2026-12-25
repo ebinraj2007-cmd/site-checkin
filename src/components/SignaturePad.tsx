@@ -6,10 +6,12 @@ import { buttonClass, inputClass } from "./ui";
 // Customer signs with a finger; saved as a PNG with the typed name.
 export function SignaturePad({
   jobId,
+  customerName = "",
   onSaved,
   onConflict,
 }: {
   jobId: string;
+  customerName?: string; // filled in to start with; whoever signs can change it
   onSaved: () => void;
   onConflict: (message: string) => void;
 }) {
@@ -18,7 +20,7 @@ export function SignaturePad({
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
   const [inked, setInked] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(customerName);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

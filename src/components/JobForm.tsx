@@ -3,9 +3,11 @@
 import { useState } from "react";
 import type { FormState } from "@/app/m/actions";
 import type { LatLng } from "@/lib/geo";
+import { plural, withArticle } from "@/lib/presets";
 import { MapPicker } from "./MapPicker";
 import { SubmitButton } from "./SubmitButton";
 import { useFormAction } from "./useFormAction";
+import { WhenPicker } from "./WhenPicker";
 import { Alert, Card, Field, inputClass } from "./ui";
 
 export type WorkerOption = { id: string; name: string; role: string; alerts: boolean };
@@ -75,7 +77,9 @@ export function JobForm({
             htmlFor="assigned_to"
             hint={
               workerLocked ??
-              (worker
+              (worker?.role === "manager"
+                ? `${worker.name} is a manager. The job and its alert go to ${worker.name}, not to ${withArticle(memberLabel.toLowerCase())}.`
+                : worker
                 ? worker.alerts
                   ? "Gets a phone notification when you save."
                   : "Hasn't turned on job alerts yet. Send the job on WhatsApp after saving."
@@ -92,23 +96,26 @@ export function JobForm({
               className={inputClass}
             >
               <option value="">Choose…</option>
-              {workers.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                  {w.role === "manager" ? " (manager)" : ""}
-                </option>
-              ))}
+              {[
+                { label: plural(memberLabel), people: workers.filter((w) => w.role !== "manager") },
+                { label: "Managers", people: workers.filter((w) => w.role === "manager") },
+              ]
+                .filter((g) => g.people.length)
+                .map((g) => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.people.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                        {w.role === "manager" ? " (manager)" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
             </select>
             {workerLocked && <input type="hidden" name="assigned_to" value={workerId} />}
           </Field>
-          <Field label="Date & time" htmlFor="scheduled_at" hint={`Optional. Times are in ${timezone}.`}>
-            <input
-              id="scheduled_at"
-              name="scheduled_at"
-              type="datetime-local"
-              defaultValue={defaults.scheduledAt}
-              className={inputClass}
-            />
+          <Field label="Date & time" htmlFor="job-date" hint={`Optional. Times are in ${timezone}.`}>
+            <WhenPicker defaultValue={defaults.scheduledAt} timezone={timezone} />
           </Field>
         </div>
       </Card>
@@ -159,10 +166,10 @@ export function JobForm({
         <h2 className="text-base font-bold">Customer & instructions</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Customer name" htmlFor="customer_name">
-            <input id="customer_name" name="customer_name" maxLength={120} defaultValue={defaults.customerName} className={inputClass} />
+            <input id="customer_name" name="customer_name" autoComplete="off" maxLength={120} defaultValue={defaults.customerName} className={inputClass} />
           </Field>
           <Field label="Customer phone" htmlFor="customer_phone">
-            <input id="customer_phone" name="customer_phone" type="tel" maxLength={30} defaultValue={defaults.customerPhone} className={inputClass} />
+            <input id="customer_phone" name="customer_phone" autoComplete="off" type="tel" maxLength={30} defaultValue={defaults.customerPhone} className={inputClass} />
           </Field>
         </div>
         <Field label="Instructions" htmlFor="instructions">

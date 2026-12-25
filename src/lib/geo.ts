@@ -113,3 +113,9 @@ export function mapsLink(p: LatLng): string {
 export function directionsLink(p: LatLng): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 }
+
+/** "megamall sharjah" → "mega mall sharjah": people often run place words together, and the
+ *  address search only knows them apart. */
+export function splitPlaceWords(q: string): string {
+  return q.replace(/([a-z]{3,})(mall|tower|towers|hospital|hotel|plaza|building|market|villas)\b/gi, "$1 $2");
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { JobRow } from "@/components/JobRow";
 import { Alert, Badge, Card, Empty, LinkButton, PageTitle } from "@/components/ui";
 import { requireManager } from "@/lib/auth";
@@ -37,6 +38,7 @@ export default async function Dashboard() {
 
   return (
     <div className="space-y-6">
+      <LiveRefresh seconds={30} />
       <PageTitle title="Today" subtitle={formatLongDate(now, timezone)} />
 
       {firstRun && <GettingStarted hasWorkers={workers.length > 0} members={plural(member).toLowerCase()} />}
