@@ -147,7 +147,7 @@ function Jump({ href, children }: { href: string; children: ReactNode }) {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="mt-8 scroll-mt-4">
+    <section id={id} className="reveal mt-8 scroll-mt-4">
       <h2 className="mb-3 text-lg font-bold">{title}</h2>
       <Card>{children}</Card>
     </section>

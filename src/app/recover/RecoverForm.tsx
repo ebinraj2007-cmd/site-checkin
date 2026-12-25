@@ -24,7 +24,7 @@ export function RecoverForm() {
             <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={inputClass} />
           </Field>
         </div>
-        {state?.error && <Alert tone="red">{state.error}</Alert>}
+        {!pending && state?.error && <Alert tone="red" shake>{state.error}</Alert>}
         <SubmitButton pending={pending} size="lg" pendingText="Resetting…">
           Reset PIN and log in
         </SubmitButton>

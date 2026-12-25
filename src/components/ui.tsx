@@ -9,9 +9,9 @@ type Size = "md" | "lg";
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra = ""): string {
   const base =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition " +
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition duration-150 active:scale-[0.96] " +
     "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 " +
-    "disabled:cursor-not-allowed disabled:opacity-50";
+    "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
   const sizes: Record<Size, string> = {
     md: "h-10 px-4 text-sm",
     lg: "h-13 px-5 text-base w-full",
@@ -112,6 +112,24 @@ export function StatusBadge({ status, late = false }: { status: JobStatus; late?
   return <Badge tone={tone[status]}>{statusLabel(status)}</Badge>;
 }
 
+export function Spinner() {
+  return (
+    <svg viewBox="0 0 20 20" className="h-4 w-4 animate-spin" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5" opacity={0.3} />
+      <path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// A tick. `draw`: it has just happened, so it draws itself.
+export function Tick({ draw = false, className = "h-4 w-4" }: { draw?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m3.2 8.4 3.2 3.2 6.4-7" className={draw ? "tick-draw" : undefined} />
+    </svg>
+  );
+}
+
 export const inputClass =
   "block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 " +
   "placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 " +
@@ -145,14 +163,23 @@ export function Field({
   );
 }
 
-export function Alert({ tone = "slate", children }: { tone?: "slate" | "green" | "amber" | "red"; children: ReactNode }) {
+// `shake`: a form just refused what they sent.
+export function Alert({
+  tone = "slate",
+  shake = false,
+  children,
+}: {
+  tone?: "slate" | "green" | "amber" | "red";
+  shake?: boolean;
+  children: ReactNode;
+}) {
   const tones = {
     slate: "border-slate-200 bg-white text-slate-700",
     green: "border-emerald-200 bg-emerald-50 text-emerald-900",
     amber: "border-amber-200 bg-amber-50 text-amber-900",
     red: "border-red-200 bg-red-50 text-red-800",
   };
-  return <div className={`rounded-xl border px-3 py-2.5 text-sm ${tones[tone]}`}>{children}</div>;
+  return <div className={`${shake ? "shake" : "appear"} rounded-xl border px-3 py-2.5 text-sm ${tones[tone]}`}>{children}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

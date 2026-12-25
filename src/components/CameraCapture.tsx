@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { checkOnSite, formatDistance, type LatLng } from "@/lib/geo";
 import { REQUEST_REASONS, type PhotoKind, type RequestReason, type ReviewState } from "@/lib/job-rules";
 import { formatStamp } from "@/lib/time";
-import { buttonClass, inputClass } from "./ui";
+import { buttonClass, inputClass, Spinner, Tick } from "./ui";
 
 type Fix = {
   lat: number;
@@ -19,7 +19,10 @@ type Fix = {
 };
 type Shot = { blob: Blob; url: string; fix: Fix | null; live: boolean; takenAt: Date };
 type Request = { reason: RequestReason; note: string };
-export type CaptureResult = { conflict?: string; review?: ReviewState };
+export type CaptureResult = { conflict?: string; review?: ReviewState; photo?: Blob };
+
+// How long the button says "Sent" before the camera closes.
+const SENT_FOR = 550;
 
 const KIND_LABEL: Record<PhotoKind, string> = { arrival: "ARRIVED", work: "WORK PHOTO", leave: "LEFT SITE" };
 const TITLE: Record<PhotoKind, string> = { arrival: "Arrival photo", work: "Work photo", leave: "Leaving photo" };
@@ -74,6 +77,7 @@ export function CameraCapture({
   const [request, setRequest] = useState<Request | null>(null);
   const [asking, setAsking] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Which camera is showing: the back one for the photo, then the front one for a selfie.
@@ -292,7 +296,8 @@ export function CameraCapture({
       // The job was cancelled, moved to someone else, or already moved on: reload it.
       if (res.status === 409 || res.status === 404) return onDone({ conflict: data.error ?? "This job changed in the meantime." });
       if (!res.ok) throw new Error(data.error ?? "Upload failed.");
-      onDone({ review: data.review });
+      setSent(true);
+      setTimeout(() => onDone({ review: data.review, photo: shot.blob }), SENT_FOR);
     } catch (e) {
       const offline = e instanceof TypeError;
       setError(offline ? "No internet connection. Your photo is kept; tap Send again when you have signal." : (e as Error).message);
@@ -308,7 +313,7 @@ export function CameraCapture({
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white" role="dialog" aria-label={TITLE[kind]}>
       <div className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
-        <button type="button" onClick={onClose} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold">
+        <button type="button" onClick={onClose} disabled={sent} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold transition active:scale-95">
           Cancel
         </button>
         <p className="font-semibold">{facing === "user" ? "Now a selfie" : TITLE[kind]}</p>
@@ -402,14 +407,31 @@ export function CameraCapture({
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              disabled={uploading}
+              disabled={uploading || sent}
               onClick={retake}
               className={buttonClass("dark", "lg")}
             >
               Retake
             </button>
-            <button type="button" disabled={uploading} onClick={upload} className={buttonClass("primary", "lg")}>
-              {uploading ? "Sending…" : request && !shotAtSite ? "Send for approval" : "Send photo"}
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={sent ? undefined : upload}
+              className={buttonClass("primary", "lg", sent ? "bg-emerald-600!" : "")}
+            >
+              {sent ? (
+                <>
+                  <Tick draw className="h-5 w-5" /> Sent
+                </>
+              ) : uploading ? (
+                <>
+                  <Spinner /> Sending…
+                </>
+              ) : request && !shotAtSite ? (
+                "Send for approval"
+              ) : (
+                "Send photo"
+              )}
             </button>
           </div>
         ) : (

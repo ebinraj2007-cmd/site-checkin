@@ -45,14 +45,14 @@ export function ReviewForm({
         </label>
       )}
       <div className="flex gap-2">
-        <SubmitButton name="decision" value="approve" pending={pending} pendingText="…" className="flex-1">
+        <SubmitButton name="decision" value="approve" pending={pending} pendingText="" className="flex-1">
           Approve
         </SubmitButton>
-        <SubmitButton name="decision" value="reject" variant="danger" pending={pending} pendingText="…" className="flex-1">
+        <SubmitButton name="decision" value="reject" variant="danger" pending={pending} pendingText="" className="flex-1">
           Reject
         </SubmitButton>
       </div>
-      {error && <Alert tone="red">{error}</Alert>}
+      {error && <Alert tone="red" shake>{error}</Alert>}
     </form>
   );
 }

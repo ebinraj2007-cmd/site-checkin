@@ -11,20 +11,20 @@ export function JoinForm({ token, name }: { token: string; name: string }) {
     <Card>
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label="Your name" htmlFor="name">
-          <input id="name" name="name" required maxLength={80} defaultValue={name} autoComplete="name" className={inputClass} />
+          <input id="name" name="name" required maxLength={80} defaultValue={name} autoComplete="name" className={`${inputClass} tick-when-ok`} />
         </Field>
         <Field label="Your mobile number" htmlFor="phone">
-          <input id="phone" name="phone" type="tel" required autoComplete="tel" className={inputClass} placeholder="050 123 4567" />
+          <input id="phone" name="phone" type="tel" pattern="[\d\s+.\(\)\-]{7,20}" title="A full mobile number" required autoComplete="tel" className={`${inputClass} tick-when-ok`} placeholder="050 123 4567" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Choose a PIN" htmlFor="pin" hint="6–8 digits">
-            <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={inputClass} />
+            <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={`${inputClass} tick-when-ok`} />
           </Field>
           <Field label="Repeat PIN" htmlFor="pin2">
-            <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={inputClass} />
+            <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={`${inputClass} tick-when-ok`} />
           </Field>
         </div>
-        {state?.error && <Alert tone="red">{state.error}</Alert>}
+        {!pending && state?.error && <Alert tone="red" shake>{state.error}</Alert>}
         <SubmitButton pending={pending} size="lg" pendingText="Creating…">
           Create my login
         </SubmitButton>

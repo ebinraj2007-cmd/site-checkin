@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SiteMap } from "@/components/SiteMap";
+import { SmoothImage } from "@/components/SmoothImage";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { JobRow } from "@/components/JobRow";
 import { Alert, Badge, Card, Empty, LinkButton, PageTitle } from "@/components/ui";
@@ -52,12 +54,13 @@ export default async function Dashboard() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Late" value={late.length} tone={late.length ? "red" : "slate"} />
-        <Stat label="On site now" value={onSite.length} tone="amber" />
-        <Stat label="Still to start today" value={toStartToday} tone="blue" />
-        <Stat label="Done today" value={doneToday} tone="green" />
-      </div>
+      <DayBoard
+        onSite={onSite.length}
+        names={[...new Set(onSite.map((j) => j.worker_name ?? "Someone"))]}
+        toStart={toStartToday}
+        done={doneToday}
+        late={late.length}
+      />
 
       {late.length > 0 && (
         <Section title="Needs attention" hint="Not checked in 15 min after the start time">
@@ -75,7 +78,7 @@ export default async function Dashboard() {
         </Section>
       )}
 
-      <Section title="Coming up" action={<Link href="/m/jobs" className="text-sm font-semibold text-brand-700">All jobs →</Link>}>
+      <Section title="Coming up" action={<Link href="/m/jobs" className="go text-sm font-semibold text-brand-700">All jobs <span className="go-arrow"><span>→</span></span></Link>}>
         {upcoming.length ? (
           upcoming.slice(0, 10).map((j) => <JobRow key={j.id} job={j} href={`/m/jobs/${j.id}`} tz={timezone} now={now} />)
         ) : (
@@ -88,8 +91,7 @@ export default async function Dashboard() {
           <Card className="divide-y divide-slate-100 p-0">
             {checkins.map((c) => (
               <Link key={c.id} href={`/m/jobs/${c.job_id}`} className="flex items-center gap-3 p-3 hover:bg-slate-50">
-                {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
-                <img src={`/api/files/${c.file_key}`} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-slate-200 object-cover" />
+                <SmoothImage src={`/api/files/${c.file_key}`} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">
                     {c.worker_name ?? "Someone"} {c.kind === "arrival" ? "arrived" : "left"}
@@ -121,19 +123,64 @@ export default async function Dashboard() {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone: "red" | "amber" | "blue" | "green" | "slate" }) {
-  const tones = {
-    red: "text-red-700",
-    amber: "text-amber-700",
-    blue: "text-sky-700",
-    green: "text-emerald-700",
-    slate: "text-slate-900",
-  };
+// The day in one look: who is on site, inside the check-in circle, then the rest.
+function DayBoard({ onSite, names, toStart, done, late }: { onSite: number; names: string[]; toStart: number; done: number; late: number }) {
+  const who = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
   return (
-    <Card className="p-3.5">
-      <p className={`text-3xl font-bold tabular-nums ${value ? tones[tone] : "text-slate-400"}`}>{value}</p>
-      <p className="mt-0.5 text-xs font-semibold text-slate-500">{label}</p>
-    </Card>
+    <div className="relative overflow-hidden rounded-3xl bg-brand-900 text-white">
+      <SiteMap className="absolute inset-y-0 right-0 h-full w-full text-brand-200 sm:w-md sm:mask-l-from-60%" />
+      <div className="relative px-5 pt-5 pb-4">
+        <p className="text-6xl leading-none font-extrabold tracking-tight">
+          <CountUp value={onSite} />
+        </p>
+        <p className="mt-2 flex items-center gap-2 font-semibold">
+          {onSite > 0 && <span className="live-dot h-2.5 w-2.5 rounded-full bg-amber-400" />}
+          On site now
+        </p>
+        <p className="mt-0.5 max-w-[70%] truncate text-sm text-brand-200">{who || "Nobody is on site right now"}</p>
+        {names.length > 0 && (
+          <div className="mt-3 flex" aria-hidden="true">
+            {names.slice(0, 6).map((name, i) => (
+              <span
+                key={name}
+                className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-brand-900 bg-brand-100 text-xs font-bold text-brand-900 transition-transform duration-200 hover:-translate-y-1 ${i ? "-ml-2" : ""}`}
+              >
+                {name
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((w) => [...w][0]?.toUpperCase())
+                  .join("")}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="relative grid grid-cols-3 divide-x divide-white/15 border-t border-white/15">
+        <Stat label="Still to start today" value={toStart} />
+        <Stat label="Done today" value={done} />
+        <Stat label="Late" value={late} alert={late > 0} />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, alert = false }: { label: string; value: number; alert?: boolean }) {
+  return (
+    <div className={`px-4 py-3 ${alert ? "bg-red-600" : ""}`}>
+      <p className="text-2xl leading-none font-bold">
+        <CountUp value={value} />
+      </p>
+      <p className={`mt-1.5 text-xs font-semibold ${alert ? "text-white" : "text-brand-200"}`}>{label}</p>
+    </div>
+  );
+}
+
+function CountUp({ value }: { value: number }) {
+  return (
+    <>
+      <span className="sr-only">{value}</span>
+      <span aria-hidden="true" className="count tabular-nums" style={{ "--n": value } as React.CSSProperties} />
+    </>
   );
 }
 

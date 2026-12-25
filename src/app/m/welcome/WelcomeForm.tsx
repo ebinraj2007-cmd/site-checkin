@@ -153,7 +153,7 @@ export function WelcomeForm({ initial, first }: { initial: Initial; first: boole
         </>
       )}
 
-      {state?.error && <Alert tone="red">{state.error}</Alert>}
+      {!pending && state?.error && <Alert tone="red" shake>{state.error}</Alert>}
       <SubmitButton pending={pending} size="lg" pendingText="Saving…">
         {first ? "Finish setup" : "Save"}
       </SubmitButton>

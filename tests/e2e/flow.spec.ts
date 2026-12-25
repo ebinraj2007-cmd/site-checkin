@@ -353,13 +353,15 @@ test("worker checks in on site and completes every step", async () => {
   await worker.getByRole("button", { name: "Send photo" }).click();
   await expect(worker.getByText("Arrival recorded")).toBeVisible();
   await expect(worker.getByText("Still needed: work photos, notes, customer signature.")).toBeVisible();
-  await expect(worker.getByRole("button", { name: /Take leaving photo/ })).toBeDisabled();
+  await expect(worker.getByText("1 of 5 done")).toBeVisible();
+  await expect(worker.getByRole("button", { name: "Next: work photos" })).toBeVisible();
+  await expect(worker.getByRole("button", { name: /Take leaving photo/ })).toBeHidden(); // only once the rest is in
 
   await takePhoto(worker, /Add work photo/, "Photo added.");
 
   await worker.getByLabel("Notes").fill("Replaced the filter and cleaned the coils.");
   await worker.getByLabel("Notes").blur(); // leaving the box is enough
-  await expect(worker.getByRole("button", { name: "✓ Notes saved" })).toBeVisible();
+  await expect(worker.getByRole("button", { name: "Notes saved" })).toBeVisible();
 
   await worker.getByLabel("Customer's name").fill("Ali Hassan");
   const pad = worker.getByLabel("Signature box");
@@ -444,6 +446,15 @@ test("an on-site job stays with its worker, and reopening starts a new visit", a
 
   await manager.goto(`/m/jobs/${id}/edit`);
   await expect(manager.getByText("Ravi Kumar is on site now.")).toBeVisible();
+  const today = await manager.context().newPage();
+  await today.goto("/m");
+  await expect(today.getByText("Ravi Kumar", { exact: true }).first()).toBeVisible();
+  await today.waitForTimeout(900);
+  await shot(today, "17-today-on-site");
+  await today.setViewportSize({ width: 390, height: 844 });
+  await expect(today.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Team" })).toBeVisible();
+  await shot(today, "18-today-on-site-phone");
+  await today.close();
   await expect(manager.getByLabel("Worker", { exact: true })).toBeDisabled();
   // Everything else can still change.
   await manager.getByLabel("Job title").fill("Pump repair (urgent)");
@@ -497,8 +508,9 @@ test("access rules and push subscriptions", async ({ browser }) => {
   await manager.getByRole("button", { name: "Create job", exact: true }).click();
   await expect(manager).toHaveURL(/created=1/);
   const otherJob = manager.url().match(/jobs\/([0-9a-f-]{36})/)![1];
-  const res = await worker.goto(`/w/jobs/${otherJob}`);
-  expect(res?.status()).toBe(404);
+  await worker.goto(`/w/jobs/${otherJob}`);
+  await expect(worker.getByRole("heading", { name: "This job isn't yours anymore" })).toBeVisible();
+  await expect(worker.getByRole("button", { name: /take arrival photo/ })).toBeHidden();
 
   // Only real browser push services are accepted as endpoints.
   const evil = await worker.request.post("/api/push/subscribe", {
@@ -572,7 +584,7 @@ test("the customer gives the worker a code that only the customer was sent", asy
   await worker.getByLabel("Customer code").fill(code);
   await worker.getByRole("button", { name: "Check code" }).click();
   await expect(worker.getByText("Customer code confirmed.")).toBeVisible();
-  await worker.getByRole("button", { name: "✓ Finish job" }).click();
+  await worker.getByRole("button", { name: "Finish job" }).click();
   await expect(worker.getByText("Job finished. Good work!")).toBeVisible();
 
   await manager.reload();
@@ -595,7 +607,7 @@ test("a customer step can be skipped with a reason, and the manager can refuse t
   await worker.getByRole("button", { name: "Skip and tell my manager" }).click();
   await expect(worker.getByText("Skipped. Your manager will check it.")).toBeVisible();
   await expect(worker.getByText(/^Skipped: The customer isn't here · your manager will check it/)).toBeVisible();
-  await expect(worker.getByRole("button", { name: "✓ Finish job" })).toBeEnabled();
+  await expect(worker.getByRole("button", { name: "Finish job" })).toBeEnabled();
 
   // Refused while the worker is still there: the signature is needed again.
   await manager.goto("/m/review");
