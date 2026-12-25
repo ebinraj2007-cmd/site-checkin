@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { FormState } from "@/app/m/actions";
 import type { LatLng } from "@/lib/geo";
 import { plural, withArticle } from "@/lib/presets";
+import { checklist, tradeFor, tradeForIndustry, type TradeJob } from "@/lib/trades";
+import { JobIdeas } from "./JobIdeas";
 import { MapPicker } from "./MapPicker";
 import { SubmitButton } from "./SubmitButton";
 import { useFormAction } from "./useFormAction";
@@ -41,6 +43,7 @@ export function JobForm({
   submitLabel,
   workerLocked,
   memberLabel = "Worker",
+  industry,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>;
   workers: WorkerOption[];
@@ -49,12 +52,25 @@ export function JobForm({
   timezone: string;
   submitLabel: string;
   workerLocked?: string;
+  industry?: string; // offers usual jobs to tap (new jobs only)
   memberLabel?: string; // what the company calls one person on the team
 }) {
   const [state, onSubmit, pending] = useFormAction(action, null);
   const [radius, setRadius] = useState(defaults.radius);
   const [workerId, setWorkerId] = useState(defaults.assignedTo);
   const worker = workers.find((w) => w.id === workerId);
+  const [title, setTitle] = useState(defaults.title);
+  const [instructions, setInstructions] = useState(defaults.instructions);
+  const [idea, setIdea] = useState<TradeJob | null>(null);
+
+  // A tapped job fills in the title and its checklist, without losing words already typed.
+  function pick(job: TradeJob) {
+    const typed = idea && title.startsWith(idea.title) ? title.slice(idea.title.length).replace(/^ [–-] /, "").trim() : title.trim();
+    setTitle((typed ? `${job.title} – ${typed}` : job.title).slice(0, 120));
+    if (!instructions.trim() || (idea && instructions === checklist(idea))) setInstructions(checklist(job));
+    setIdea(job);
+  }
+
   const radii = RADII.includes(defaults.radius) ? RADII : [...RADII, defaults.radius].sort((a, b) => a - b);
 
   return (
@@ -66,11 +82,20 @@ export function JobForm({
             name="title"
             required
             maxLength={120}
-            defaultValue={defaults.title}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. AC service – Villa 12"
             className={`${inputClass} tick-when-ok`}
           />
         </Field>
+        {industry !== undefined && (
+          <JobIdeas
+            trade={tradeFor(worker?.jobTitle ?? "") ?? tradeForIndustry(industry)}
+            about={worker?.about ?? ""}
+            current={idea && title.startsWith(idea.title) ? idea.title : ""}
+            onPick={pick}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             label={memberLabel}
@@ -113,7 +138,7 @@ export function JobForm({
                   </optgroup>
                 ))}
             </select>
-            {worker?.about && <p className="text-sm text-slate-700">{worker.about}</p>}
+            {worker?.about && <p className="text-sm whitespace-pre-line text-slate-700">{worker.about}</p>}
             {workerLocked && <input type="hidden" name="assigned_to" value={workerId} />}
           </Field>
           <Field label="Date & time" htmlFor="job-date" hint={`Optional. Times are in ${timezone}.`}>
@@ -178,9 +203,10 @@ export function JobForm({
           <textarea
             id="instructions"
             name="instructions"
-            rows={3}
+            rows={instructions.split("\n").length > 3 ? 6 : 3}
             maxLength={2000}
-            defaultValue={defaults.instructions}
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
             placeholder="Gate code, parts to bring, who to ask for…"
             className={inputClass}
           />
