@@ -11,7 +11,7 @@ export function LoginForm() {
     <Card>
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label="Phone number" htmlFor="phone">
-          <input id="phone" name="phone" type="tel" required autoComplete="tel" className={inputClass} placeholder="050 123 4567" />
+          <input id="phone" name="phone" type="tel" pattern="[\d\s+.\(\)\-]{7,20}" title="A full mobile number" required autoComplete="tel" className={`${inputClass} tick-when-ok`} placeholder="050 123 4567" />
         </Field>
         <Field label="PIN" htmlFor="pin">
           <input
@@ -24,7 +24,7 @@ export function LoginForm() {
             className={`${inputClass} tracking-[0.3em]`}
           />
         </Field>
-        {state?.error && <Alert tone="red">{state.error}</Alert>}
+        {!pending && state?.error && <Alert tone="red" shake>{state.error}</Alert>}
         <SubmitButton pending={pending} size="lg" pendingText="Logging in…">
           Log in
         </SubmitButton>

@@ -18,8 +18,11 @@ import {
 } from "@/lib/job-rules";
 import { CameraCapture, type CaptureResult } from "./CameraCapture";
 import { PhotoView } from "./PhotoView";
+import { confetti } from "./confetti";
+import { flyPhoto } from "./fly-photo";
 import { SignaturePad } from "./SignaturePad";
-import { Alert, buttonClass, inputClass } from "./ui";
+import { SmoothImage } from "./SmoothImage";
+import { Alert, buttonClass, inputClass, Spinner, Tick } from "./ui";
 
 export type StepJob = {
   id: string;
@@ -113,6 +116,18 @@ export function JobSteps({
     ? skips.findLast((s) => s.review === "rejected" && !skipFor(s.step) && missing.includes(SKIP_STEP_LABEL[s.step]))
     : undefined;
   let n = 0;
+  // Arrival, each required step, and leaving or finishing.
+  const stepsTotal = 2 + [job.requireWorkPhotos, job.requireNotes, job.requireCustomerCode, job.requireSignature].filter(Boolean).length;
+  const stepsDone = job.status === "assigned" ? 0 : stepsTotal - 1 - missing.length;
+
+  // "Next": opens the camera for work photos, or brings the step up with its first box ready.
+  function goTo(step: string) {
+    if (step === "work photos") return setCamera("work");
+    const mark = document.getElementById(`step-${step.split(" ").at(-1)}`);
+    const section = mark?.closest("section");
+    section?.scrollIntoView({ block: "start", behavior: "smooth" });
+    section?.querySelector<HTMLElement>("textarea, input")?.focus({ preventScroll: true });
+  }
 
   // After a step is saved, or when the server says the job changed in the meantime
   // (cancelled, moved, or already done from another tap): show why and reload the job.
@@ -140,6 +155,8 @@ export function JobSteps({
             ? "Photo added. Your manager will check it."
             : "Photo added.";
     done(text, review ? "amber" : "green");
+    if (result.photo) flyPhoto(result.photo, `step-${kind}`);
+    if (kind === "leave" && !review) confetti();
   }
 
   async function finish() {
@@ -151,6 +168,7 @@ export function JobSteps({
       if (res.status === 409 || res.status === 404) return conflict(data.error ?? "This job changed in the meantime.");
       if (!res.ok) throw new Error(data.error ?? "Couldn't finish the job.");
       done("Job finished. Good work!");
+      confetti();
     } catch (e) {
       setError(e instanceof TypeError ? "No internet connection. Try again when you have signal." : (e as Error).message);
     } finally {
@@ -173,6 +191,7 @@ export function JobSteps({
 
       <Step
         n={++n}
+        id="step-arrival"
         title="Arrival photo"
         state={photoState(arrival)}
         detail={
@@ -183,15 +202,7 @@ export function JobSteps({
             : `When you reach the site, take a photo${job.requireSelfie ? " and a selfie" : ""}. It only works within ${formatDistance(job.radius)} of the job pin.`
         }
       >
-        {arrival ? (
-          <Thumb photo={arrival} />
-        ) : (
-          job.status === "assigned" && (
-            <button type="button" onClick={() => setCamera("arrival")} className={buttonClass("primary", "lg")}>
-              <CameraIcon /> I&apos;m here: take arrival photo
-            </button>
-          )
-        )}
+        {arrival && <Thumb photo={arrival} />}
       </Step>
 
       {(onSite || job.status === "completed") && (
@@ -199,7 +210,8 @@ export function JobSteps({
           {(job.requireWorkPhotos || work.length > 0 || onSite) && (
             <Step
               n={++n}
-              title="Work photos"
+              id="step-work"
+        title="Work photos"
               badge={job.requireWorkPhotos ? "required" : "optional"}
               state={work.some((p) => p.review !== "rejected") ? "done" : "todo"}
               detail={work.length ? `${work.length} photo${work.length === 1 ? "" : "s"}` : "Photos of the work, e.g. before and after."}
@@ -225,7 +237,8 @@ export function JobSteps({
           {(job.requireNotes || job.notes || onSite) && (
             <Step
               n={++n}
-              title="Notes"
+              id="step-notes"
+        title="Notes"
               badge={job.requireNotes ? "required" : "optional"}
               state={job.notes.trim() ? "done" : "todo"}
               detail={onSite ? "What was done, parts used, anything the office should know." : undefined}
@@ -241,7 +254,8 @@ export function JobSteps({
           {job.requireCustomerCode && (
             <Step
               n={++n}
-              title="Customer code"
+              id="step-code"
+        title="Customer code"
               badge="required"
               state={job.codeConfirmed ? "done" : skipFor("code") ? skipState(skipFor("code")!) : "todo"}
               detail={
@@ -269,7 +283,8 @@ export function JobSteps({
           {job.requireSignature && (
             <Step
               n={++n}
-              title="Customer signature"
+              id="step-signature"
+        title="Customer signature"
               badge="required"
               state={job.signatureUrl ? "done" : skipFor("signature") ? skipState(skipFor("signature")!) : "todo"}
               detail={
@@ -302,7 +317,8 @@ export function JobSteps({
 
           <Step
             n={++n}
-            title={job.requireLeavePhoto ? "Leaving photo" : "Finish"}
+            id="step-leave"
+        title={job.requireLeavePhoto ? "Leaving photo" : "Finish"}
             state={job.status === "completed" ? (leave ? photoState(leave) : "done") : "todo"}
             detail={
               job.status === "completed"
@@ -315,24 +331,38 @@ export function JobSteps({
             }
           >
             {leave && job.status === "completed" && <Thumb photo={leave} />}
-            {onSite &&
-              (job.requireLeavePhoto ? (
-                <button
-                  type="button"
-                  disabled={missing.length > 0}
-                  onClick={() => setCamera("leave")}
-                  className={buttonClass("primary", "lg")}
-                >
-                  <CameraIcon /> Take leaving photo &amp; finish
-                </button>
-              ) : (
-                <button type="button" disabled={missing.length > 0 || finishing} onClick={finish} className={buttonClass("primary", "lg")}>
-                  {finishing ? "Finishing…" : "✓ Finish job"}
-                </button>
-              ))}
-            {error && <p className="text-sm text-red-600">{error}</p>}
           </Step>
         </>
+      )}
+
+      {(job.status === "assigned" || onSite) && (
+        <NextBar done={stepsDone} total={stepsTotal} error={error}>
+          {!onSite ? (
+            <button type="button" onClick={() => setCamera("arrival")} className={buttonClass("primary", "lg")}>
+              <CameraIcon /> I&apos;m here: take arrival photo
+            </button>
+          ) : missing.length > 0 ? (
+            <button type="button" onClick={() => goTo(missing[0])} className={buttonClass("primary", "lg")}>
+              Next: {missing[0]}
+            </button>
+          ) : job.requireLeavePhoto ? (
+            <button type="button" onClick={() => setCamera("leave")} className={buttonClass("primary", "lg")}>
+              <CameraIcon /> Take leaving photo &amp; finish
+            </button>
+          ) : (
+            <button type="button" disabled={finishing} onClick={finish} className={buttonClass("primary", "lg")}>
+              {finishing ? (
+                <>
+                  <Spinner /> Finishing…
+                </>
+              ) : (
+                <>
+                  <Tick /> Finish job
+                </>
+              )}
+            </button>
+          )}
+        </NextBar>
       )}
 
       {camera && (
@@ -350,6 +380,37 @@ export function JobSteps({
         />
       )}
     </div>
+  );
+}
+
+// The one thing to do now, always in thumb's reach, with how far along the job is.
+function NextBar({ done, total, error, children }: { done: number; total: number; error: string | null; children: ReactNode }) {
+  return (
+    <>
+      <div className="h-24" aria-hidden="true" />
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-xl space-y-2.5 px-4 pt-3">
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <div className="flex items-center gap-3">
+            <div className="flex flex-1 gap-1" aria-hidden="true">
+              {Array.from({ length: total }, (_, i) => (
+                <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                  <span
+                    className={`block h-full origin-left rounded-full bg-emerald-600 transition-transform duration-500 ease-settle ${
+                      i < done ? "" : "scale-x-0"
+                    }`}
+                  />
+                </span>
+              ))}
+            </div>
+            <p className="text-xs font-semibold text-slate-600">
+              {done} of {total} done
+            </p>
+          </div>
+          {children}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -378,6 +439,7 @@ function skippedText(skip: StepSkip): string {
 }
 
 function Step({
+  id,
   n,
   title,
   badge,
@@ -385,6 +447,7 @@ function Step({
   detail,
   children,
 }: {
+  id: string; // where the photo lands and "Next" scrolls to
   n: number;
   title: string;
   badge?: string;
@@ -392,17 +455,20 @@ function Step({
   detail?: string;
   children?: ReactNode;
 }) {
-  const marks: Record<StepState, [string, string]> = {
+  // Only a step finished while they watch draws its tick, not every tick on every visit.
+  const [seen, setSeen] = useState({ state, justDone: false });
+  if (seen.state !== state) setSeen({ state, justDone: state === "done" });
+  const marks: Record<StepState, [ReactNode, string]> = {
     todo: [String(n), "bg-slate-200 text-slate-600"],
-    done: ["✓", "bg-emerald-600 text-white"],
+    done: [<Tick key="tick" draw={seen.justDone} />, `bg-emerald-600 text-white ${seen.justDone ? "tick-fill" : ""}`],
     waiting: ["…", "bg-amber-500 text-white"],
     rejected: ["✕", "bg-red-600 text-white"],
   };
   const [mark, tone] = marks[state];
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="scroll-mt-20 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tone}`}>{mark}</span>
+        <span id={id} className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${tone}`}>{mark}</span>
         <div className="min-w-0">
           <h2 className="font-bold text-slate-900">
             {title}
@@ -419,8 +485,11 @@ function Step({
 function Thumb({ photo, small = false }: { photo: StepPhoto; small?: boolean }) {
   return (
     <PhotoView src={photo.url} alt={`${photo.kind} photo`} className="relative block w-full overflow-hidden rounded-xl bg-slate-100">
-      {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
-      <img src={photo.url} alt={`${photo.kind} photo`} className={`w-full ${small ? "aspect-square object-cover" : "max-h-72 object-contain"}`} />
+      <SmoothImage
+        src={photo.url}
+        alt={`${photo.kind} photo`}
+        className={`w-full ${small ? "aspect-square object-cover" : "photo-tall max-h-72 object-contain"}`}
+      />
       {small && (photo.review === "pending" || photo.review === "rejected") && (
         <span
           className={`absolute top-1 left-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white ${
@@ -488,7 +557,17 @@ function NotesBox({
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="button" onClick={save} disabled={saving || !dirty} className={buttonClass("secondary", "md", "w-full")}>
-        {saving ? "Saving…" : dirty || !notes.trim() ? "Save notes" : "✓ Notes saved"}
+        {saving ? (
+          <>
+            <Spinner /> Saving…
+          </>
+        ) : dirty || !notes.trim() ? (
+          "Save notes"
+        ) : (
+          <>
+            <Tick draw /> Notes saved
+          </>
+        )}
       </button>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { buttonClass } from "./ui";
+import { buttonClass, Spinner } from "./ui";
 
 export function SubmitButton({
   children,
@@ -27,7 +27,13 @@ export function SubmitButton({
   const pending = pendingProp ?? status.pending;
   return (
     <button type="submit" name={name} value={value} disabled={pending} className={buttonClass(variant, size, className)}>
-      {pending ? (pendingText ?? "Saving…") : children}
+      {pending ? (
+        <>
+          <Spinner /> {pendingText ?? "Saving…"}
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }

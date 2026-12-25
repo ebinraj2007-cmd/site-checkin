@@ -29,6 +29,9 @@ export default async function SettingsPage() {
       <PageTitle title="Settings" />
       <Card className="flex items-center gap-2 sm:hidden">
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{me.name}</span>
+        <LinkButton href="/w" variant="secondary">
+          My jobs
+        </LinkButton>
         <LinkButton href="/help" variant="secondary">
           Guide
         </LinkButton>

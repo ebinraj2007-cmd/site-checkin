@@ -8,8 +8,6 @@
   --color-brand-700: #0f766e;
   --color-brand-800: #115e59;
   --color-brand-900: #134e4a;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
 }
 
 :root {
@@ -29,4 +27,230 @@ body {
 .leaflet-container {
   font: inherit;
   z-index: 0;
+}
+
+/* ---- Motion. Short, and only in answer to something the person did or a live change. ---- */
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Loading shimmer, in the shape of what's coming. */
+.shimmer {
+  background: linear-gradient(100deg, #e2e8f0 35%, #f8fafc 50%, #e2e8f0 65%) 0 0 / 220% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* A photo shimmers until it has arrived (SmoothImage sets data-loaded). */
+.photo:not([data-loaded]) {
+  color: transparent;
+  background: linear-gradient(100deg, #e2e8f0 35%, #f8fafc 50%, #e2e8f0 65%) 0 0 / 220% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+.photo-tall:not([data-loaded]) {
+  min-height: 12rem;
+}
+
+/* Numbers count up, and roll to the new value when it changes. No script: the number is a
+   CSS property. Screen readers get the real one from the text beside it. */
+@property --n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.count {
+  font-family: system-ui, sans-serif; /* the text font slashes its zeros: good in a PIN, odd this big */
+  counter-reset: n var(--n);
+  transition: --n 700ms var(--ease-settle);
+  animation: count-up 700ms var(--ease-settle);
+}
+.count::after {
+  content: counter(n);
+}
+@keyframes count-up {
+  from {
+    --n: 0;
+  }
+}
+
+/* A step that has just been done: the circle fills, then the tick draws itself. */
+.tick-fill {
+  animation: tick-fill 260ms var(--ease-settle);
+}
+.tick-draw {
+  stroke-dasharray: 16;
+  animation: tick-draw 240ms 160ms ease-out backwards;
+}
+@keyframes tick-fill {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Messages settle in instead of blinking in. */
+.appear {
+  animation: appear 220ms var(--ease-settle);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Someone is on site right now. */
+.live-dot {
+  position: relative;
+}
+.live-dot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: live 2.2s ease-out infinite;
+}
+@keyframes live {
+  from {
+    opacity: 0.6;
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* The box shows a tick as soon as what's typed is complete. */
+.tick-when-ok:user-valid,
+.tick-when-ok[placeholder]:valid:not(:placeholder-shown) {
+  padding-right: 2.5rem;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23059669'/%3E%3Cpath d='m6 10.4 2.7 2.7L14 7.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 0.7rem center / 1.2rem no-repeat;
+}
+
+/* The guide's sections rise in as they're scrolled to, where the browser can do it itself. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* An error says no. */
+.shake {
+  animation: shake 320ms ease-in-out;
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+/* Checkboxes: the box fills and the tick pops in. */
+@layer base {
+  input[type="checkbox"] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    border: 2px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    transition:
+      background-color 140ms,
+      border-color 140ms;
+  }
+  input[type="checkbox"]::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    background: #fff;
+    clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 97% 20%, 86% 10%, 38% 67%);
+    transform: scale(0);
+    transition: transform 200ms var(--ease-settle);
+  }
+  input[type="checkbox"]:checked {
+    border-color: var(--color-brand-700);
+    background: var(--color-brand-700);
+  }
+  input[type="checkbox"]:checked::before {
+    transform: scale(1);
+  }
+  input[type="checkbox"]:disabled {
+    opacity: 0.55;
+  }
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+}
+
+/* Text links: a line draws under them, and an arrow leaves as the next one arrives. For a
+   mouse only; on a phone there is nothing to hover. */
+.go {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 220ms var(--ease-settle);
+}
+.go-arrow {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.go-arrow > span {
+  display: inline-block;
+  text-shadow: -1.4em 0 0 currentColor;
+}
+@media (hover: hover) {
+  .go:hover {
+    background-size: 100% 1.5px;
+  }
+  .go:hover .go-arrow > span {
+    transform: translateX(1.4em);
+    transition: transform 260ms var(--ease-settle);
+  }
 }

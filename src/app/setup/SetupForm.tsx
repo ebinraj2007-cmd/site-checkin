@@ -25,7 +25,7 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
           </Field>
         )}
         <Field label="Your name" htmlFor="name">
-          <input id="name" name="name" required maxLength={80} autoComplete="name" className={inputClass} />
+          <input id="name" name="name" required maxLength={80} autoComplete="name" className={`${inputClass} tick-when-ok`} />
         </Field>
         <div className="grid grid-cols-[6.5rem_1fr] gap-3">
           <Field label="Country code" htmlFor="countryCode">
@@ -43,7 +43,7 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
             </div>
           </Field>
           <Field label="Your mobile number" htmlFor="phone">
-            <input id="phone" name="phone" type="tel" required autoComplete="tel" className={inputClass} placeholder="050 123 4567" />
+            <input id="phone" name="phone" type="tel" pattern="[\d\s+.\(\)\-]{7,20}" title="A full mobile number" required autoComplete="tel" className={`${inputClass} tick-when-ok`} placeholder="050 123 4567" />
           </Field>
         </div>
         <p className="-mt-2 text-xs text-slate-500">
@@ -51,17 +51,17 @@ export function SetupForm({ needsCode }: { needsCode: boolean }) {
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Choose a PIN" htmlFor="pin" hint="6–8 digits">
-            <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={inputClass} />
+            <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={`${inputClass} tick-when-ok`} />
           </Field>
           <Field label="Repeat PIN" htmlFor="pin2">
-            <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={inputClass} />
+            <input id="pin2" name="pin2" type="password" inputMode="numeric" pattern="\d{6,8}" required autoComplete="new-password" className={`${inputClass} tick-when-ok`} />
           </Field>
         </div>
         <input type="hidden" name="timezone" value={timezone} />
         <p className="text-xs text-slate-500">
           Timezone: <span className="font-medium text-slate-700">{timezone}</span> (from this device)
         </p>
-        {state?.error && <Alert tone="red">{state.error}</Alert>}
+        {!pending && state?.error && <Alert tone="red" shake>{state.error}</Alert>}
         <SubmitButton pending={pending} size="lg" pendingText="Setting up…">
           Create account
         </SubmitButton>

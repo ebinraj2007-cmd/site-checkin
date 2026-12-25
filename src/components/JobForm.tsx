@@ -68,7 +68,7 @@ export function JobForm({
             maxLength={120}
             defaultValue={defaults.title}
             placeholder="e.g. AC service – Villa 12"
-            className={inputClass}
+            className={`${inputClass} tick-when-ok`}
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -185,7 +185,7 @@ export function JobForm({
         </Field>
       </Card>
 
-      {state?.error && <Alert tone="red">{state.error}</Alert>}
+      {!pending && state?.error && <Alert tone="red" shake>{state.error}</Alert>}
       <div className="sticky bottom-3 z-10">
         <SubmitButton pending={pending} size="lg" pendingText="Saving…" className="shadow-lg">
           {submitLabel}

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { JobRow } from "@/components/JobRow";
 import { buttonClass, Empty, LinkButton, PageTitle } from "@/components/ui";
+import { ViewTabs } from "@/components/ViewTabs";
 import { WorkerFilter } from "@/components/WorkerFilter";
 import { requireManager } from "@/lib/auth";
 import { listJobs, type Job } from "@/lib/jobs";
@@ -52,19 +52,7 @@ export default async function JobsPage(props: PageProps<"/m/jobs">) {
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border border-slate-300 bg-white p-0.5">
-          {VIEWS.map((v) => (
-            <Link
-              key={v.key}
-              href={`/m/jobs?${query({ view: v.key })}`}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                v.key === view ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              {v.label}
-            </Link>
-          ))}
-        </div>
+        <ViewTabs current={view} tabs={VIEWS.map((v) => ({ ...v, href: `/m/jobs?${query({ view: v.key })}` }))} />
         <Suspense>
           <WorkerFilter member={member} workers={users.map((u) => ({ id: u.id, name: u.name }))} />
         </Suspense>

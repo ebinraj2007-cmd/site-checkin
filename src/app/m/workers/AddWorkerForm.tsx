@@ -12,10 +12,10 @@ export function AddWorkerForm({ member }: { member: string }) {
     <form onSubmit={onSubmit} key={state?.ok ? state.message : "form"} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name" htmlFor="name">
-          <input id="name" name="name" required maxLength={80} className={inputClass} />
+          <input id="name" name="name" required maxLength={80} className={`${inputClass} tick-when-ok`} />
         </Field>
         <Field label="Mobile number" htmlFor="phone" hint="Their login. Also used for WhatsApp.">
-          <input id="phone" name="phone" type="tel" required className={inputClass} placeholder="050 123 4567" />
+          <input id="phone" name="phone" type="tel" pattern="[\d\s+.\(\)\-]{7,20}" title="A full mobile number" required className={`${inputClass} tick-when-ok`} placeholder="050 123 4567" />
         </Field>
         <Field label="PIN" htmlFor="pin" hint="Leave empty to make one up.">
           <input id="pin" name="pin" inputMode="numeric" pattern="\d{6,8}" maxLength={8} className={inputClass} />

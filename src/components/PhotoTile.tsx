@@ -5,6 +5,7 @@ import { FLAGS, isStrongFlag, REQUEST_REASONS, type JobPhoto } from "@/lib/job-r
 import { countryName } from "@/lib/phone";
 import { formatDateTime, formatDuration, formatStamp } from "@/lib/time";
 import { PhotoView } from "./PhotoView";
+import { SmoothImage } from "./SmoothImage";
 import { Badge } from "./ui";
 
 // A gap this size between the phone's shutter time and the server's receipt is worth showing.
@@ -38,13 +39,7 @@ export function PhotoTile({
     <figure className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="relative">
         <PhotoView src={src} alt={`${photo.kind} photo`} className="block w-full bg-slate-100">
-          {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
-          <img
-            src={src}
-            alt={`${photo.kind} photo`}
-            loading="lazy"
-            className={`w-full object-contain ${compact ? "aspect-square object-cover" : "max-h-96"}`}
-          />
+          <SmoothImage lazy src={src} alt={`${photo.kind} photo`} className={`w-full ${compact ? "aspect-square object-cover" : "photo-tall max-h-96 object-contain"}`} />
         </PhotoView>
         {selfie && !compact && (
           <PhotoView
@@ -52,8 +47,7 @@ export function PhotoTile({
             alt="Selfie"
             className="absolute top-2 right-2 block overflow-hidden rounded-lg border-2 border-white shadow-lg"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-checked image */}
-            <img src={selfie} alt="Selfie" loading="lazy" className="h-24 w-18 bg-slate-800 object-cover" />
+            <SmoothImage lazy src={selfie} alt="Selfie" className="h-24 w-18 bg-slate-800 object-cover" />
           </PhotoView>
         )}
         {compact && (photo.review === "pending" || photo.review === "rejected") && (
