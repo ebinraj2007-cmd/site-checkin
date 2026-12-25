@@ -2,10 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // PGlite (local database) ships WASM + data files; load it with plain require.
-  serverExternalPackages: ["@electric-sql/pglite", "web-push"],
+  serverExternalPackages: ["@electric-sql/pglite", "web-push", "pdfkit"],
   // PGlite is only for local development. Keep it out of deployed functions.
   outputFileTracingExcludes: {
     "*": ["node_modules/@electric-sql/pglite/**"],
+  },
+  // The PDF report's fonts are read from disk.
+  outputFileTracingIncludes: {
+    "/api/report": ["./assets/fonts/*.ttf"],
   },
   poweredByHeader: false,
   async headers() {

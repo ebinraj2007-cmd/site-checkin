@@ -136,6 +136,7 @@ export default async function ManagerJobPage(props: PageProps<"/m/jobs/[id]">) {
           <Card className="space-y-3">
             <Detail label={settings.member}>
               {job.worker_name ?? "Unassigned"}
+              {worker?.job_title && <span className="text-slate-500"> · {worker.job_title}</span>}
               {worker && (
                 <span className="ml-2 align-middle">
                   <Badge tone={worker.devices ? "green" : "amber"}>{worker.devices ? "Alerts on" : "Alerts off"}</Badge>

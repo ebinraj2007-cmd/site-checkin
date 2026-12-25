@@ -38,7 +38,7 @@ export default async function HelpPage() {
           <Steps>
             <Step title="Invite your team">
               Go to <b>Team</b> → choose the role → <b>Create invite link</b> → <b>Send on WhatsApp</b>. They open the link,
-              type their name and number, and choose their own PIN. Each link works once, for 7 days. Want to set the PIN
+              type their name and number, and choose their own PIN. You can add their role (like Electrician) and a short description too. Each link works once, for 7 days. Want to set the PIN
               yourself? Use <b>Or add someone yourself</b> on the same page.
             </Step>
             <Step title="Create a job">
@@ -63,6 +63,11 @@ export default async function HelpPage() {
             <Step title="Change roles and people">
               <b>Team</b> → tap a person: change their role between {member} and manager, reset their PIN, or turn them off
               when they leave. Turning someone off logs them out everywhere.
+            </Step>
+            <Step title="Make a report">
+              Go to <b>Reports</b>. Pick a day, week or month, or type what you want, like <b>last week</b>, a person&apos;s name or
+              a place. You see the jobs, the hours and who did them. Tap <b>Download PDF</b> to save it or send it on WhatsApp, with
+              or without the photos.
             </Step>
             <Step title="Export">
               <b>Jobs</b> → <b>Export CSV</b> gives every job and check-in time, for payroll or customer records.

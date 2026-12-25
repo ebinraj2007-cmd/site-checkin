@@ -3,10 +3,11 @@
 import { ActionResult } from "@/components/ActionResult";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useFormAction } from "@/components/useFormAction";
+import { RoleFields } from "@/components/RoleFields";
 import { Field, inputClass } from "@/components/ui";
 import { resetPin, updateWorker } from "../../actions";
 
-type Worker = { id: string; name: string; phone: string; role: string; active: boolean };
+type Worker = { id: string; name: string; phone: string; role: string; active: boolean; job_title: string; about: string };
 
 export function EditWorkerForm({ worker, isMe, member }: { worker: Worker; isMe: boolean; member: string }) {
   const [state, onSubmit, pending] = useFormAction(updateWorker.bind(null, worker.id), null);
@@ -19,7 +20,7 @@ export function EditWorkerForm({ worker, isMe, member }: { worker: Worker; isMe:
         <Field label="Mobile number" htmlFor="phone">
           <input id="phone" name="phone" type="tel" required defaultValue={`+${worker.phone}`} className={inputClass} />
         </Field>
-        <Field label="Role" htmlFor="role">
+        <Field label="Access" htmlFor="role">
           <select id="role" name="role" defaultValue={worker.role} disabled={isMe} className={inputClass}>
             <option value="worker">{member}: gets jobs and checks in</option>
             <option value="manager">Manager: creates jobs and sees everything</option>
@@ -31,6 +32,7 @@ export function EditWorkerForm({ worker, isMe, member }: { worker: Worker; isMe:
           {isMe && <input type="hidden" name="active" value="on" />}
           <span className="text-sm font-semibold">Can log in</span>
         </label>
+        <RoleFields jobTitle={worker.job_title} about={worker.about} />
       </div>
       <SubmitButton pending={pending}>Save</SubmitButton>
       <ActionResult state={state} />

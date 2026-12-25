@@ -7,13 +7,14 @@ import { useEffect, useRef, type ReactNode } from "react";
 const TABS: { href: string; label: string; exact?: boolean; wideOnly?: boolean; icon?: ReactNode }[] = [
   { href: "/m", label: "Today", exact: true, icon: <path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z" /> },
   { href: "/m/jobs", label: "Jobs", icon: <path d="M8 5h8v3H8zM6 6.5H5V20h14V6.5h-1M9 12.5h6M9 16h4" /> },
+  { href: "/m/reports", label: "Reports", icon: <path d="M6 3.5h8.5l4 4V20.5H6zM14 3.5V8h4.5M9.5 17v-3M12.2 17v-5.5M15 17v-2" /> },
   { href: "/m/review", label: "Review", icon: <path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6zM9 11.8l2.2 2.2L15 10" /> },
   {
     href: "/m/workers",
     label: "Team",
     icon: <path d="M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11ZM3 19.5c.3-3.4 2.7-5.5 6-5.5s5.7 2.1 6 5.5M16 5.2a3 3 0 0 1 0 5.6M17.5 14.4c2 .7 3.3 2.5 3.5 5.1" />,
   },
-  { href: "/m/settings", label: "Settings", icon: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" /> },
+  { href: "/m/settings", label: "Settings", wideOnly: true }, // on a phone: the icon in the header
   { href: "/w", label: "My jobs", wideOnly: true },
 ];
 

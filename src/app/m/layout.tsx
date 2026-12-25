@@ -28,6 +28,13 @@ export default async function ManagerLayout({ children }: LayoutProps<"/m">) {
               )}
               <LogoutButton />
             </div>
+            {settings.onboarded && (
+              <Link href="/m/settings" aria-label="Settings" className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition active:scale-95 sm:hidden">
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" />
+                </svg>
+              </Link>
+            )}
             {settings.onboarded && <LinkButton href="/m/jobs/new">+ New job</LinkButton>}
           </div>
         </div>

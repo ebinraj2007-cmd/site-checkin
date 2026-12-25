@@ -26,7 +26,8 @@ export default async function WorkerPage(props: PageProps<"/m/workers/[id]">) {
         <PageTitle
           title={worker.name}
           subtitle={
-            <span className="flex flex-wrap gap-1.5 pt-1">
+            <span className="flex flex-wrap items-center gap-1.5 pt-1">
+              {worker.job_title && <span className="mr-1 font-semibold text-slate-700">{worker.job_title}</span>}
               <Badge tone={worker.devices ? "green" : "amber"}>
                 {worker.devices
                   ? `Job alerts on (${worker.devices} device${worker.devices === 1 ? "" : "s"})`
@@ -45,7 +46,7 @@ export default async function WorkerPage(props: PageProps<"/m/workers/[id]">) {
       <Card>
         <EditWorkerForm
           member={member}
-          worker={{ id: worker.id, name: worker.name, phone: worker.phone, role: worker.role, active: worker.active }}
+          worker={{ id: worker.id, name: worker.name, phone: worker.phone, role: worker.role, active: worker.active, job_title: worker.job_title, about: worker.about }}
           isMe={worker.id === me.id}
         />
       </Card>
